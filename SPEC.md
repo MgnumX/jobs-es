@@ -1,49 +1,54 @@
-# SPEC.md — jobs-es
+# Specification: jobs-es
 
-Scraper de ofertas reales de empleo en España (sin InfoJobs/generalistas):
-hostelería con alojamiento incluido, logística con buena €/h, comercio estable.
-Output: un HTML autónomo filtrable offline (`jobs_es.html`).
+## Goal
 
-## Fuentes
+Collect Spanish job listings from registered sources and publish a self-contained, offline HTML report. The current scope prioritizes logistics, retail, and general listings with salary information. Listings are observations from source sites; a recent scrape is not a guarantee that an employer still accepts applications.
 
-| Fuente | Qué aporta | Método |
+## Active sources
+
+The registry in `src/jobs_es/sources/__init__.py` is authoritative. It currently enables:
+
+| Source | Integration | Notes |
 |---|---|---|
-| turijobs | hostelería/temporada, cadenas publican directo, a veces 🏠 | listado SSR |
-| jobandtalent | logística sin experiencia, €/h nativo | API `job_opportunities` |
-| amazon.jobs | logística directa, <1 semana | API `search.json` paginación `hits` |
-| fuerte | Bizneo HR, 🏠 | SSR `jobs?page` |
-| iman | ETT Bizneo, solo con pago explícito | SSR `empleo.imancorp.es/jobs` |
-| riu | Teamtailor `jobs.json` | feed JSON filtrado ES |
-| barcelo | Workday CXS 517 puestos | `POST /wday/cxs/` paginado |
-| melia | SuccessFactors SSR | `&startrow` paginado |
-| palladium | iCIMS SSR | `/search-jobs` |
+| Amazon | Public Amazon Jobs API | Direct employer listings |
+| Correos | SuccessFactors | Employer portal |
+| DIA | Teamtailor JSON feed | Employer portal |
+| InfoJobs | Official API | Requires user-owned client credentials |
+| Jobandtalent | Jobandtalent API | Includes hourly rates in source data |
+| Jobeka | Logistics listings | Aggregated source |
+| Lidl | Lidl jobs API | Employer portal |
+| Mercadona | Avature | Employer portal |
+| Randstad | Server-rendered listings | ETT portal |
 
-> JobToday: descartado definitivo (2026-08-26) — detalle con WAF 403 y
-> salarios/hora irreales en origen. Ver README-canales.md.
-> Adecco: desactivado (`_adecco_disabled.py`) — endpoint muerto tras rediseño web.
+Other source modules may exist without being registered. Only keys present in the active registry run from the default CLI command.
 
-## Criterios de aceptación
+## Data and report
 
-1. `uv run jobs-es` corre todas las fuentes; **una fuente caída no tira el resto**.
-2. Primera corrida ≥150 ofertas reales persistidas en `data/jobs.db`.
-3. Dedup estable: segunda corrida seguida reporta ~0 nuevas.
-4. Cada oferta tiene: título, empresa, ciudad/provincia, URL, fuente, sector,
-   €/h si existe (nunca inventado salvo estimación marcada), flags 🏠/🍽/directo.
-5. `jobs_es.html` funciona abriéndolo con file:// sin red: filtros texto,
-   sector, provincia, 🏠, 🍽, ⚡directo; orden por calidad-precio / €/h / fecha.
-6. Score calidad-precio = €/h ÷ (alquiler habitación ciudad ÷ 175h). Tabla
-   editable en `normalize.CITY_RENT`. >3 = buen chollo.
+1. Each registered adapter returns `Job` records and source-level run information.
+2. The CLI filters excluded roles, normalizes urgency and upserts accepted records into `data/jobs.db`.
+3. Source metrics and warnings are written to `data/report.json`.
+4. The HTML generator builds `jobs_es.html` from rows observed in the activity window.
 
-## Convenciones
+Each record should retain title, employer, location, URL, source, sector, original salary text when available, and flags used by the report. Salary values are normalized to €/h for comparison. Monthly and annual amounts are conversions, not source-published hourly rates. Missing salaries can be estimated for ranking, and those estimates must remain visibly distinguished from salary data found in the listing.
 
-- Salario: €/h directo; mensual÷175; anual÷12÷175; rango→mediana.
-- `direct=True` = aplica al empleador final (Amazon, cadenas hoteleras), no a ETT.
-- Amazon sin salario publicado → constante `AMAZON_HOURLY_EST` marcada "(est.)".
-- Cortesía: 0,45s entre peticiones, UA identificable, presupuesto de detalles
-  por corrida (`--budget`).
-- Cron: GitHub Actions cada 6h commitea `jobs_es.html` regenerado.
+The current “active” flag means seen by the scraper within the last 14 days. It is a recency heuristic, not employer-side confirmation. Per-source errors and warnings must remain visible in the run report.
 
-## Fuera de alcance v0
+## Comparison score
 
-Telegram push · Meliá/Lidl/Mercadona · Hosteleo/Turiempleo/esquí · Playwright
-(agregar solo si alguna fuente bloquea httpx).
+The report compares normalized hourly pay with a manually maintained estimate of monthly room rent, using 175 work hours as the monthly conversion. It is only a rough affordability signal. The rent values have no automatic refresh, some locations use a fallback, and the score does not include taxes, contract hours, utilities, or commute costs. Preserve those caveats in the UI and documentation.
+
+## Operational behavior
+
+- `uv run jobs-es` runs every active source. A source error is recorded and does not stop later sources.
+- `--only` selects registered source keys; `--pages`, `--budget`, and source-specific options bound work.
+- `--build-only` rebuilds the HTML from the local database without fetching source sites.
+- HTTP requests use the shared client, timeouts, identifiable user agent, retry policy, and source pacing. Prefer public APIs and permitted listing pages; do not bypass access controls.
+- GitHub Actions runs daily and on manual dispatch. It restores SQLite state from an Actions cache, and commits the HTML and source run report. Cache eviction can reset observation history.
+- Offline tests must not call live sites. Current tests cover salary guards and selected parser fixtures; source-adapter contract coverage is incomplete.
+
+## Out of scope
+
+- Circumventing mobile-app authentication, CAPTCHAs, WAFs, or access controls.
+- Presenting stale or merely recently observed listings as confirmed open vacancies.
+- Treating the room-cost score as net income or a guarantee of affordability.
+- Adding high-frequency polling without checking the source's access rules and request budget.

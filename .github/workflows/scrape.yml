@@ -1,5 +1,7 @@
 name: scrape-jobs-es
 on:
+  schedule:
+    - cron: "17 6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -16,12 +18,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v4
+      - name: Restore scraper state
+        uses: actions/cache@v4
+        with:
+          path: data/jobs.db
+          key: jobs-es-state-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: |
+            jobs-es-state-${{ github.ref_name }}-
       - run: uv sync --locked
       - run: uv run jobs-es
-      - name: commit HTML regenerado
+      - name: Commit published report
         run: |
           git config user.name "jobs-es-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add jobs_es.html
+          git add jobs_es.html data/report.json
           git diff --cached --quiet || git commit -m "scrape $(date -u +%FT%TZ)"
           git push
