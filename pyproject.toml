@@ -1,7 +1,7 @@
 [project]
 name = "jobs-es"
 version = "0.1.0"
-description = "Scraper de ofertas reales en España: hostelería con alojamiento, logística, comercio. Output: HTML filtrable."
+description = "Scraper de ofertas de empleo en España: logística, comercio y salario visible. Informe HTML filtrable."
 requires-python = ">=3.10"
 dependencies = [
     "httpx>=0.27",

@@ -130,7 +130,8 @@ header .sub{text-align:center;margin:8px auto 0;max-width:820px}
 
 _BODY = """
 <header><h1>Jobs España · ofertas reales</h1>
-<div class="sub">Generado {gen} · fuentes directas y nicho · 💰x = €/h ÷ €/h de habitación en esa ciudad (&gt;3 = buen chollo)</div>
+<div class="sub">Generado {gen} · Las ofertas recientes son observaciones del scraper, no confirmación de vigencia. Comprueba el anuncio en la fuente antes de postular.</div>
+<div class="sub">💰 compara el €/h normalizado con una estimación de alquiler de habitación; es una orientación, no sueldo neto ni garantía de asequibilidad.</div>
 <div id="status" class="glass">{status_line}</div>
 <div id="bar" class="glass">
 <input id="q" placeholder="Puesto o ciudad..." size="22">
@@ -179,8 +180,8 @@ function render(){
   $('list').innerHTML=rows.map(j=>{
     const hous=j.housing||j.hous; const food=j.food; const direct=j.direct; const urgent=j.urgent;
     const badges=[];
-    if(j.new) badges.push('<span class="badge new">NUEVA</span>');
-    if(j.explicit) badges.push('<span class="badge salary">€/h REAL</span>');
+    if(j.new) badges.push('<span class="badge new">NUEVA EN CAPTURA</span>');
+    if(j.explicit) badges.push(`<span class="badge salary" title="${j.salary_text?`Texto salarial: ${esc(j.salary_text)}. El €/h se normaliza para comparar.`:'Salario encontrado en el anuncio; el €/h se normaliza para comparar.'}">SALARIO EN ANUNCIO</span>`);
     else if(j.est) badges.push('<span class="badge est">ESTIMADO</span>');
     if(hous) badges.push('<span class="badge housing">ALOJAMIENTO</span>');
     if(food) badges.push('<span class="badge food">COMIDA</span>');
@@ -192,7 +193,7 @@ function render(){
         <span class="badge blue">${esc(j.source)}</span>
         <span class="badge">${SEC_ES[j.sector]||esc(j.sector)}</span>
         ${j.posted?'· '+esc(j.posted):''}</div></div>
-    <div class="sal">${j.hourly?j.hourly.toFixed(2)+' €/h'
+    <div class="sal" title="${j.salary_text?`Texto salarial: ${esc(j.salary_text)}. El €/h mostrado puede ser una conversión para comparar.`:'El €/h puede ser una conversión para comparar.'}">${j.hourly?j.hourly.toFixed(2)+' €/h'
       :j.est?`<span style="color:#93c5fd;cursor:help" title="Estimación.${j.est_src==='mediana'?' Mediana observada en este rol/ciudad.':' Convenio colectivo.'} No la vio en la oferta.">~${j.est.toFixed(2)} €/h</span>`
       :'<span style=color:#9db8aa>n/d</span>'}
       ${j.score?`<span class="score">💰 x${j.score}</span>`:''}
@@ -291,6 +292,7 @@ def build(rows: list[dict]) -> Path:
             "hourly": round(r["hourly"], 2) if has else None,
             "est": est if not has else None, "est_src": est_src if est else "",
             "eff": eff if has or est else None,
+            "salary_text": r.get("salary_text") or "",
             "explicit": has,
             "score": score,
             "posted": (r["posted_at"] or "")[:10],
@@ -300,7 +302,7 @@ def build(rows: list[dict]) -> Path:
 
     status_bits = [
         f"Generado {now.strftime('%Y-%m-%d %H:%M')}",
-        f"{len(rows)} activas",
+        f"{len(rows)} observadas en ventana de 14 días",
         f"{report.get('total_jobs', len(rows))} totales",
         f"{new_today} nuevas hoy",
         f"fuentes {ok_sources}/{total_sources} OK",

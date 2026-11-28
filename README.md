@@ -1,70 +1,72 @@
 # jobs-es
 
-Scraper de ofertas reales de empleo en España — logística con €/h explícito, retail con sueldo publicado y generalistas con salario visible. Nueve fuentes registradas; siete adaptadores hoteleros escritos pero fuera de registro tras el recorte de sector; uno desactivado por endpoint muerto. Los adaptadores que requieren credenciales propias degradan con un motivo declarado en vez de fallar; el bypass de apps móviles está rechazado por coste/beneficio (ver Decisiones). Salida: un HTML autónomo filtrable offline (`jobs_es.html`) + SQLite (`data/jobs.db`).
+Scraper de ofertas de empleo en España. Reúne anuncios de logística, comercio y fuentes generalistas en un informe HTML autónomo que se puede filtrar sin conexión. El ranking combina salario normalizado y una estimación de coste de habitación; las estimaciones se muestran como aproximadas.
 
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![Tests](https://github.com/MgnumX/jobs-es/actions/workflows/tests.yml/badge.svg)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
-## Ejecutar
+## Probarlo
+
+Requiere Python 3.10+ y [`uv`](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync --locked
-uv run jobs-es --only turijobs,melia --pages 12 --budget 200
-uv run pytest -v   # sin red: guardarraíles de salario + parsers con fixture
+uv run jobs-es
 ```
 
-## Fuentes (9 registradas + 7 escritas + 1 desactivada)
+El scraping consulta fuentes externas. Para probar una selección pequeña:
 
-| Fuente | Método |
+```bash
+uv run jobs-es --only amazon,lidl --budget 50
+```
+
+Para reconstruir el HTML con los datos de la base local, sin hacer peticiones:
+
+```bash
+uv run jobs-es --build-only
+```
+
+El informe generado es [`jobs_es.html`](jobs_es.html). Las métricas de la última ejecución están en [`data/report.json`](data/report.json). La base de datos local se guarda en `data/jobs.db` y no se incluye en Git.
+
+## Fuentes registradas
+
+| Fuente | Integración |
 |---|---|
-| amazon | API JSON pública de amazon.jobs |
-| correos | SuccessFactors (logística, sueldo mensual explícito) |
-| dia | Teamtailor `jobs.json` (logística) |
-| jobandtalent | API JSON interna (`/job_opportunities`, €/h nativo) |
-| jobeka | agregador de logística (solo pago explícito) |
-| lidl | API `empleo.lidl.es` (sueldo anual explícito) |
-| mercadona | portal Avature (retribución mensual explícita) |
-| randstad | SSR `randstad.es/candidatos/ofertas-empleo` |
-| infojobs | API pública oficial (`api.infojobs.net`, HTTP Basic con credenciales propias). Sin credenciales el adaptador se declara inerte: `sin credenciales INFOJOBS_CLIENT_ID/SECRET` |
+| Amazon | API pública de Amazon Jobs |
+| Correos | SuccessFactors |
+| DIA | API Teamtailor `jobs.json` |
+| InfoJobs | API oficial; requiere `INFOJOBS_CLIENT_ID` y `INFOJOBS_CLIENT_SECRET` |
+| Jobandtalent | API de ofertas |
+| Jobeka | Listados de logística |
+| Lidl | API del portal de empleo |
+| Mercadona | Portal Avature |
+| Randstad | Listado web SSR |
 
-**Escritas pero fuera de registro (7):** turijobs, fuerte, melia, barcelo, riu, palladium — set hotelero completo y funcional, excluido del registro cuando el proyecto recortó su sector a logística/retail/generalistas. iman — cuelga más de 60 s por petición; pendiente de reintento con timeout.
+Los adaptadores están en `src/jobs_es/sources/`; el registro que usa la CLI está en `src/jobs_es/sources/__init__.py`. InfoJobs se omite con un aviso si faltan credenciales. No guardes credenciales en el repositorio: expórtalas como variables de entorno.
 
-**Desactivada (1):** adecco — endpoint muerto tras rediseño; módulo conservado como `_adecco_disabled.py` hasta capturar el endpoint nuevo.
+Hay siete adaptadores escritos pero no registrados: Barceló, Fuerte, IMAN, Meliá, Palladium, RIU y Turijobs. Adecco está desactivado porque cambió su endpoint. Estos módulos no se ejecutan al lanzar `jobs-es`.
 
-Cada fuente es un módulo independiente en `src/jobs_es/sources/` con la misma interfaz (`SOURCES[name]`). Añadir una fuente = 1 archivo.
+## Frescura y estado
 
-## Decisiones documentadas (con fecha y coste)
+GitHub Actions ejecuta el scraper una vez al día y también permite iniciarlo manualmente. El HTML y el resumen de ejecución se publican en Git; la base SQLite de Actions se restaura desde caché para conservar `first_seen` y `last_seen` entre ejecuciones habituales. La caché puede caducar o ser desalojada, así que no es un archivo histórico garantizado.
 
-- **InfoJobs: API oficial sí, bypass de la app no (2026-08-25):** el adaptador usa la API pública oficial con credenciales propias y degrada con motivo declarado si faltan. Lo que está excluido es el bypass del cliente móvil (ingeniería inversa + proxies residenciales ≈ 30–50 €/mes y 6–8 h): domina el volumen pero prolifera la oferta fantasma. NO reevaluar sin presupuesto o necesidad de cobertura nueva.
-- **JobToday descartado (2026-08-26):** el detalle de cada oferta devuelve 403 (fuerza la app) y sus salarios/hora vienen inflados en origen (80 €/h "ayudante").
+La base marca como recientes las ofertas vistas durante los últimos 14 días. Es una señal de observación del scraper, no una confirmación de que la vacante siga aceptando candidaturas. Comprueba siempre el anuncio en la página del empleador antes de postular.
 
-Ver `README-canales.md`, `SPEC.md` y `ARCHITECTURE_FOR_REVIEW.md`.
+## Desarrollo
 
-## Casos límite que el parser ya cubre
-
-Los tests cubren guardarraíles de salario y parsers con fixture (`turijobs`, `meliá`); el resto de los adaptadores se verifica por ejecución, no por tests unitarios. Son 16 tests, sin red, 0 saltados.
-
-`tests/test_salary_guards.py` — regresiones reales que antes rompían el ranking de €/h:
-
-- `"12,90€/h (SBA: 22.700€ / 2.070€ brutos/mes)"` → **12,9**, no 70,8
-- `"2.092,80 €/mes. 13,08 €/hora"` → **13,08**, no 52,9
-- `"Horario: … Plus: 75 € por servicio"` → **None** (no es salario)
-- `"6.000€ brutos/mes más comisiones"` → **None** (supera el máximo verosímil)
-
-## Estructura
-
-```
-src/jobs_es/
-  cli.py          # --only/--pages/--budget
-  models.py       # Job dataclass, id=sha1(source|url)[:16]
-  db.py           # SQLite upsert por id
-  normalize.py    # parse_salary, clasificación, tiers por ciudad
-  httpclient.py   # httpx con pausa entre peticiones
-  html.py         # construye el HTML filtrable offline
-  sources/        # un adaptador por fuente
+```bash
+uv run pytest -q
 ```
 
-## Automatización
+La suite actual cubre la normalización salarial y algunos parsers con fixtures. No todos los adaptadores activos tienen pruebas de contrato todavía.
 
-`.github/workflows/scrape.yml` — ejecución **manual** (`workflow_dispatch`): corre el scraper y commitea el HTML regenerado. Sin cron: el historial queda limpio.
+Para colaborar, abre un issue con la fuente o problema, el resultado esperado y una muestra pública de la respuesta que falla. Antes de añadir un portal nuevo, verifica que sus páginas o API permitan el acceso automatizado y documenta su tasa de consulta.
+
+## Decisiones
+
+- InfoJobs usa su API oficial con credenciales propias. No se intenta eludir el cliente móvil ni los controles de acceso.
+- JobToday no se registra como fuente: los detalles devolvían 403 y hubo salarios incoherentes en el origen.
+- Los anuncios con salario se normalizan a €/h para comparar; los valores convertidos de mensual/anual no son una tarifa por hora publicada. Revisa `salary_text` para el dato original.
+
+Más contexto: [`README-canales.md`](README-canales.md), [`SPEC.md`](SPEC.md) y [`ARCHITECTURE_FOR_REVIEW.md`](ARCHITECTURE_FOR_REVIEW.md).
