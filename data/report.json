@@ -1,5 +1,5 @@
 {
-  "started_at": "2026-12-12T22:10:22.640384+00:00",
+  "started_at": "2026-12-13T21:34:14.635318+00:00",
   "sources": {
     "amazon": {
       "ok": true,
@@ -13,7 +13,7 @@
       "http_errors": 0,
       "warnings": [],
       "raw": "268 de 268 totales",
-      "elapsed_ms": 1953
+      "elapsed_ms": 1587
     },
     "correos": {
       "ok": true,
@@ -26,7 +26,7 @@
       "parse_errors": 0,
       "http_errors": 0,
       "warnings": [],
-      "elapsed_ms": 2659
+      "elapsed_ms": 2634
     },
     "dia": {
       "ok": true,
@@ -40,7 +40,7 @@
       "http_errors": 0,
       "warnings": [],
       "raw": "11 logística de 108 del feed (2 páginas)",
-      "elapsed_ms": 272
+      "elapsed_ms": 265
     },
     "infojobs": {
       "ok": true,
@@ -60,8 +60,8 @@
     },
     "jobandtalent": {
       "ok": true,
-      "listed": 83,
-      "new": 78,
+      "listed": 76,
+      "new": 71,
       "updated": 0,
       "discarded": 0,
       "detail_fetched": 0,
@@ -69,21 +69,21 @@
       "parse_errors": 0,
       "http_errors": 0,
       "warnings": [],
-      "raw": "83 ofertas via API (27 páginas, 8 provincias vacías)",
-      "elapsed_ms": 12380
+      "raw": "76 ofertas via API (26 páginas, 8 provincias vacías)",
+      "elapsed_ms": 11732
     },
     "jobeka": {
       "ok": true,
       "listed": 120,
-      "new": 62,
+      "new": 42,
       "updated": 0,
       "discarded": 0,
-      "detail_fetched": 62,
+      "detail_fetched": 42,
       "cache_hits": 0,
       "parse_errors": 0,
       "http_errors": 0,
       "warnings": [],
-      "elapsed_ms": 47139
+      "elapsed_ms": 33147
     },
     "lidl": {
       "ok": true,
@@ -96,7 +96,7 @@
       "parse_errors": 0,
       "http_errors": 0,
       "warnings": [],
-      "elapsed_ms": 4620
+      "elapsed_ms": 4057
     },
     "mercadona": {
       "ok": true,
@@ -109,7 +109,7 @@
       "parse_errors": 0,
       "http_errors": 0,
       "warnings": [],
-      "elapsed_ms": 216020
+      "elapsed_ms": 199961
     },
     "randstad": {
       "ok": true,
@@ -125,10 +125,10 @@
         "below_expected_minimum"
       ],
       "raw": "0 ofertas Zaragoza, 0 nuevas, 0 detalles",
-      "elapsed_ms": 11159
+      "elapsed_ms": 9819
     }
   },
-  "finished_at": "2026-12-12T22:15:18.876584+00:00",
-  "total_jobs": 1110,
-  "active_jobs": 1110
+  "finished_at": "2026-12-13T21:38:37.907844+00:00",
+  "total_jobs": 1112,
+  "active_jobs": 1112
 }
