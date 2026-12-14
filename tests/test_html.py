@@ -8,9 +8,10 @@ def test_build_defaults_to_real_salary_floor_and_separates_estimates(tmp_path, m
     page = html.build([]).read_text(encoding="utf-8")
 
     assert 'id="minPay"' in page
-    assert 'value="15"' in page
+    assert 'value="0"' in page
     assert 'id="estimates"' in page
-    assert 'id="unknownGross"' in page
+    assert 'id="unknownGross" checked' in page
+    assert 'id="presetStrict"' in page
     assert "sort:'hourly'" in page
 
 

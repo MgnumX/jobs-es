@@ -154,7 +154,7 @@ _BODY = """
 <div id="status" class="glass">{status_line}</div>
 <div id="bar" class="glass">
 <input id="q" placeholder="Puesto o ciudad..." size="22">
-<label>💶 mínimo bruto €/h <input type="number" id="minPay" min="0" step="0.5" value="15" style="width:88px"></label>
+<label>💶 mínimo bruto €/h <input type="number" id="minPay" min="0" step="0.5" value="0" style="width:88px"></label>
 <select id="sec"><option value="todos">todos los sectores</option>{sec_opts}</select>
 <select id="prov"><option value="todas">todas las provincias</option>{prov_opts}</select>
 <label><input type="checkbox" id="hous">🏠 alojamiento</label>
@@ -163,10 +163,12 @@ _BODY = """
 <label><input type="checkbox" id="urgent">🚀 urgente</label>
 <label><input type="checkbox" id="fresh">⏱ ≤72h</label>
 <label><input type="checkbox" id="fnew"> solo nuevas</label>
-<label><input type="checkbox" id="unknownGross"> bruto no indicado</label>
+<label><input type="checkbox" id="unknownGross" checked> bruto no indicado</label>
 <label><input type="checkbox" id="estimates"> incluir estimados</label>
 <select id="sort"><option value="hourly" selected>€/h bruto ↓</option>
 <option value="score">💰 calidad-precio</option><option value="new">más nuevas</option></select>
+<button type="button" id="presetStrict" class="chip">🎯 ≥15 €/h estricto</button>
+<button type="button" id="presetAll" class="chip">🔄 Ver todas</button>
 <span style="flex:1"></span>{chips}
 </div></header>
 <main><div class="count" id="count"></div><div id="list"></div>
@@ -185,7 +187,7 @@ const safeUrl=u=>{const s=String(u??'').trim();return /^https?:\/\//i.test(s)?es
 const SEC_ES={hosteleria:'hostelería',logistica:'logística',comercio:'comercio',temporada:'temporada',industria:'industria',artes_graficas:'artes gráficas',otros:'otros'};
 try{ const s=document.getElementById('status'); if(s && typeof STATUS==='string') s.textContent=STATUS; }catch(e){}
 const isGross=j=>/\bbrut(?:[oa]s?|s?)\b/i.test(j.salary_text||'');
-let state={q:'',sec:'todos',prov:'todas',hous:false,food:false,direct:false,urgent:false,fresh:false,fnew:false,minPay:15,unknownGross:false,estimates:false,sort:'hourly'};
+let state={q:'',sec:'todos',prov:'todas',hous:false,food:false,direct:false,urgent:false,fresh:false,fnew:false,minPay:0,unknownGross:true,estimates:false,sort:'hourly'};
 function render(){
   const cut=Date.now()-72*3600*1000;
   let rows=JOBS.filter(j=>{
@@ -265,6 +267,12 @@ $('minPay').addEventListener('input',e=>{state.minPay=Number(e.target.value)||0;
 document.querySelectorAll('.chip[data-sec]').forEach(c=>c.addEventListener('click',()=>{
   document.querySelectorAll('.chip[data-sec]').forEach(x=>x.classList.remove('on'));
   c.classList.add('on');state.sec=c.dataset.sec;$('sec').value=c.dataset.sec;render();}));
+$('presetStrict').addEventListener('click',()=>{
+  state.minPay=15;state.unknownGross=false;state.estimates=false;
+  $('minPay').value='15';$('unknownGross').checked=false;$('estimates').checked=false;render();});
+$('presetAll').addEventListener('click',()=>{
+  state.minPay=0;state.unknownGross=true;state.estimates=true;
+  $('minPay').value='0';$('unknownGross').checked=true;$('estimates').checked=true;render();});
 render();
 """
 
