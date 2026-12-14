@@ -10,7 +10,7 @@ class Job:
     company: str = ""
     city: str = ""
     province: str = ""
-    sector: str = ""     # hosteleria | logistica | comercio | temporada | otros
+    sector: str = ""     # hosteleria | logistica | industria | artes_graficas | comercio | temporada | otros
     salary_text: str = ""
     hourly: float | None = None   # €/h normalizado (None si desconocido)
     housing: bool = False         # alojamiento incluido

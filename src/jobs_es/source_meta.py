@@ -113,6 +113,20 @@ SOURCE_META = {
         "default_pages": 10,
         "detail_budget": 100,
     },
+    "mashumanos": {
+        "pause": 1.0,
+        "needs_detail": True,
+        "min_expected": 1,
+        "default_pages": 1,
+        "detail_budget": 20,
+    },
+    "feinaactiva": {
+        "pause": 1.0,
+        "needs_detail": True,
+        "min_expected": 1,
+        "default_pages": 1,
+        "detail_budget": 20,
+    },
 }
 
 

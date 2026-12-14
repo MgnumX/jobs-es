@@ -7,6 +7,7 @@ import re
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -14,6 +15,8 @@ from .source_meta import pause_for
 
 UA = "jobs-es-scraper/0.1"
 PAUSE = 0.45  # compat for sources still using hc.PAUSE
+ALLOWED_SCHEMES = {"http", "https"}
+MAX_BODY_BYTES = 10 * 1024 * 1024
 
 _client = httpx.Client(
     headers={"User-Agent": UA},
@@ -36,6 +39,21 @@ _last_by_source: dict[str, float] = {}
 
 class HttpError(RuntimeError):
     pass
+
+
+def _validate_url(url: str) -> None:
+    try:
+        parts = urlsplit(url)
+    except ValueError as exc:
+        raise HttpError(f"invalid URL: {exc}") from exc
+    if parts.scheme.lower() not in ALLOWED_SCHEMES or not parts.netloc:
+        raise HttpError(f"unsupported URL scheme or host for {url!r}")
+
+
+def _sanitize_log(value: str | None) -> str | None:
+    if value is None:
+        return None
+    return re.sub(r"[\x00-\x1f\x7f]", " ", value)
 
 
 class CachedResponse:
@@ -98,12 +116,12 @@ def _log_fetch(
                 json.dumps(
                     {
                         "ts": datetime.now().isoformat(),
-                        "source": source,
-                        "url": url,
+                        "source": _sanitize_log(source),
+                        "url": _sanitize_log(url),
                         "status": status,
                         "elapsed_ms": elapsed_ms,
                         "cache": cache,
-                        "error": error,
+                        "error": _sanitize_log(error),
                     },
                     ensure_ascii=False,
                 )
@@ -177,6 +195,7 @@ def get(
     cache: bool = False,
     cache_ttl_hours: int = 24 * 7,
 ):
+    _validate_url(url)
     _wait(source)
     if cache:
         cached_body = cache_get(url, ttl_hours=cache_ttl_hours)
@@ -188,6 +207,9 @@ def get(
     for attempt in range(retries + 1):
         try:
             resp = _client.get(url, params=params, headers=headers)
+            _validate_url(str(resp.url))
+            if len(resp.content) > MAX_BODY_BYTES:
+                raise HttpError(f"response body too large ({len(resp.content)} bytes) for {url}")
             elapsed_ms = int((time.monotonic() - started) * 1000)
             if resp.status_code == 200:
                 if cache:
@@ -221,12 +243,16 @@ def post_json(
     headers=None,
     retries: int = 3,
 ):
+    _validate_url(url)
     _wait(source)
     started = time.monotonic()
     last_error = None
     for attempt in range(retries + 1):
         try:
             resp = _client.post(url, json=payload, headers=headers)
+            _validate_url(str(resp.url))
+            if len(resp.content) > MAX_BODY_BYTES:
+                raise HttpError(f"response body too large ({len(resp.content)} bytes) for {url}")
             elapsed_ms = int((time.monotonic() - started) * 1000)
             if resp.status_code in {200, 201}:
                 _log_fetch(source, url, resp.status_code, elapsed_ms, False, None)

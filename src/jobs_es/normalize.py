@@ -199,6 +199,54 @@ def is_excluded_text(text: str) -> bool:
     return bool(_EXCLUDE_TXT.search(text[:4000]))
 
 
+_FA_TYPE_EXCLUDE = re.compile(
+    r"pr[áa]cticas|internship|\bintern\b|trainee|becari|\bbeca\b|inmobiliari|captador|aut[oó]nom|\bfreelance\b", re.I)
+_FA_REQUIRED = re.compile(r"(?s)\[FA_REQUIRED\](.*?)(?:\[FA_VALUED\]|$)")
+_FA_UNIVERSITY = re.compile(
+    r"\b(?:llicenciatura|diplomatura|m[aá]ster|master|t[ií]tol\s+de\s+grau|t[ií]tulo\s+de\s+grado|"
+    r"titulaci[oó]n\s+universitaria|t[ií]tol\s+universitari|t[ií]tulo\s+universitario|"
+    r"grado\s+universitario|grau\s+(?:universitari|en)\b|ingenier[ií]a|enginyeria|arquitectura)\b", re.I)
+_FA_EQUIVALENT = re.compile(r"\b(?:equivalen\w*|equivalent\w*|or equivalent|o equivalente)\b", re.I)
+_FA_VOCATIONAL = re.compile(
+    r"\b(?:cfgm|cfgs|cfcm|fp|formaci[oó]n\s+profesional|ciclo\s+formativo|cicle\s+formatiu)\b", re.I)
+_FA_EXPERIENCE = re.compile(r"experi[eè]ncia|experiencia|experience", re.I)
+_FA_DURATION = re.compile(
+    r"(?P<first>\d+(?:[.,]\d+)?)\s*(?:(?:a|to|[-–/])\s*(?P<last>\d+(?:[.,]\d+)?)\s*)?"
+    r"(?P<unit>anys?|a[ñn]os?|years?|mes(?:os|es)?|months?)\b", re.I)
+_FA_OPTIONAL = re.compile(
+    r"\b(?:valorable?s?|se valor[aá]ra(?:n)?|deseable?s?|preferible?s?|preferiblement|opcional|"
+    r"no imprescindible|no es imprescindible)\b", re.I)
+
+
+def feinaactiva_exclusion_reasons(title: str, text: str) -> list[str]:
+    """Apply Feina Activa exclusions to mandatory requirements, never title keywords alone."""
+    reasons = []
+    if _FA_TYPE_EXCLUDE.search(title or ""):
+        reasons.append("tipo_de_empleo_restringido")
+    match = _FA_REQUIRED.search(text or "")
+    if not match:
+        return reasons
+    required = [line.strip() for line in match.group(1).splitlines()
+                if line.strip() and not _FA_OPTIONAL.search(line)]
+    if any(_FA_VOCATIONAL.search(line) for line in required):
+        reasons.append("titulacion_profesional_obligatoria")
+    if any(_FA_UNIVERSITY.search(line) and not _FA_EQUIVALENT.search(line) for line in required):
+        reasons.append("titulacion_universitaria_obligatoria")
+    for line in required:
+        if not _FA_EXPERIENCE.search(line):
+            continue
+        for duration in _FA_DURATION.finditer(line):
+            amount = float((duration.group("last") or duration.group("first")).replace(",", "."))
+            unit = duration.group("unit").lower()
+            months = amount if unit.startswith(("mes", "month")) else amount * 12
+            if months > 24:
+                reasons.append("experiencia_exigida_supera_2_anos")
+                break
+        if "experiencia_exigida_supera_2_anos" in reasons:
+            break
+    return list(dict.fromkeys(reasons))
+
+
 def is_urgent(title: str, text: str = "") -> bool:
     return bool(_URGENT.search(f"{title} {text[:2500]}"))
 
@@ -207,6 +255,8 @@ def is_urgent(title: str, text: str = "") -> bool:
 
 _SECTORS = [
     ("logistica", r"(almac[eé]n|mozo|carretiller|log[ií]stic|repartid|conductor|paletiz|picking|packing|mercanc[ií]a|ch[oó]fer)"),
+    ("artes_graficas", r"(artes?\s+gr[aá]ficas?|impresi[oó]n|rotulaci[oó]n|flexograf[ií]a|flexo|serigraf[ií]a|offset|preimpresi[oó]n|postimpresi[oó]n|vinilo|encuadernaci[oó]n)"),
+    ("industria", r"(producci[oó]n|f[aá]brica|industrial|manufactura|ensamblaje)"),
     ("hosteleria", r"(camarer|cocin|cocina|gobernanta|gobernante|pisos|maitre|maître|bartender|barra|recepcionista|mucama|steward|f&b|desayunos?|hotel|resort|restaurante|pastel|bufet|fregador|banquet|recepci[óo]n|reservas|marmit|commis|barista|lavavajill|office\b|jefe/a de sector|sala\b)"),
     ("comercio", r"(dependient|reponedor|cajer|tienda|supermercado)"),
     ("temporada", r"(temporada|verano|invierno|camping|socorrista|animaci[oó]n|esqu[ií])"),

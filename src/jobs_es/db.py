@@ -98,6 +98,10 @@ def upsert(con: sqlite3.Connection, row: dict) -> bool:
         nv = row.get(c)
         if nv and c not in ("id", "first_seen") and not old[c]:
             updates[c] = nv
+    if row.get("source") == "feinaactiva":
+        # Replace prior assumption-based hourly conversions with current evidence, including NULL.
+        updates["hourly"] = row.get("hourly")
+        updates["salary_text"] = row.get("salary_text") or ""
     updates["last_seen"] = now
     updates["active"] = 1
     if updates:

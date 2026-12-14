@@ -6,8 +6,9 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import SOURCES, report
+from . import DEFAULT_SOURCES, SOURCES, report
 from . import db as dbmod
+from .config import PROFILES, load_config
 from .db import all_rows, connect, upsert
 from .html import build
 from . import normalize
@@ -17,8 +18,13 @@ from . import sources as _sources  # noqa: F401 — registra las fuentes
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="jobs-es")
     ap.add_argument("--only", help="fuentes separadas por coma")
-    ap.add_argument("--pages", type=int, default=12, help="páginas Turijobs")
-    ap.add_argument("--budget", type=int, default=200,
+    ap.add_argument("--profile", choices=sorted(PROFILES), default="general",
+                    help="perfil preconfigurado de búsqueda")
+    ap.add_argument("--config", help="ruta a archivo TOML de configuración")
+    ap.add_argument("--list-sources", action="store_true",
+                    help="lista fuentes registradas y perfiles disponibles")
+    ap.add_argument("--pages", type=int, default=None, help="páginas Turijobs")
+    ap.add_argument("--budget", type=int, default=None,
                     help="máx detalles nuevos por fuente y corrida")
     ap.add_argument("--build-only", action="store_true",
                     help="regenerar HTML sin scrapear")
@@ -29,6 +35,21 @@ def main(argv=None):
     ap.add_argument("--limit", type=int, default=0, help="Limita nuevas por fuente para pruebas")
 
     args = ap.parse_args(argv)
+
+    if args.list_sources:
+        default_set = set(DEFAULT_SOURCES)
+        print("Sources:")
+        for name in sorted(SOURCES):
+            tag = "default" if name in default_set else "opt-in"
+            print(f"  - {name} ({tag})")
+        print("Profiles:")
+        for pname, pdata in PROFILES.items():
+            print(f"  - {pname}: {pdata['description']}")
+        return
+
+    cfg = load_config(args.config, profile=args.profile)
+    pages = args.pages if args.pages is not None else cfg.pages
+    budget = args.budget if args.budget is not None else cfg.budget
 
     opts = {
         "no_detail": args.no_detail,
@@ -54,7 +75,14 @@ def main(argv=None):
             pass
 
     if not args.build_only:
-        names = args.only.split(",") if args.only else list(SOURCES)
+        if args.only:
+            names = args.only.split(",")
+        elif cfg.sources == "ALL":
+            names = list(SOURCES)
+        elif cfg.sources is not None:
+            names = list(cfg.sources)
+        else:
+            names = list(DEFAULT_SOURCES)
         unknown = set(names) - set(SOURCES)
         if unknown:
             sys.exit(f"fuentes desconocidas: {unknown}; válidas: {list(SOURCES)}")
@@ -63,48 +91,93 @@ def main(argv=None):
             try:
                 fn = SOURCES[name]
                 try:
-                    jobs, raw_info = fn(con, pages=args.pages, detail_budget=args.budget, budget=args.budget, opts=opts)
+                    jobs, raw_info = fn(con, pages=pages, detail_budget=budget, budget=budget, opts=opts)
                 except TypeError:
                     try:
-                        jobs, raw_info = fn(con, pages=args.pages, budget=args.budget, opts=opts)
+                        jobs, raw_info = fn(con, pages=pages, budget=budget, opts=opts)
                     except TypeError:
-                        jobs, raw_info = fn(con, pages=args.pages, budget=args.budget)
+                        jobs, raw_info = fn(con, pages=pages, budget=budget)
 
                 if args.limit and len(jobs) > args.limit:
                     jobs = jobs[:args.limit]
 
                 kept = []
                 discarded = 0
+                inserted = 0
+                existing = 0
+                policy_decisions = []
                 for row in jobs:
-                    if (normalize.is_excluded(row.title)
-                            or row.sector == "hosteleria"
-                            or (len(row.text or "") > 80 and normalize.is_excluded_text(row.text))):
+                    if row.source == "feinaactiva":
+                        reasons = normalize.feinaactiva_exclusion_reasons(row.title, row.text)
+                        excluded = bool(reasons)
+                    else:
+                        reasons = []
+                        excluded = (normalize.is_excluded(row.title)
+                                    or row.sector in cfg.exclude_sectors
+                                    or (cfg.min_hourly > 0 and row.hourly is not None and row.hourly < cfg.min_hourly)
+                                    or (len(row.text or "") > 80 and normalize.is_excluded_text(row.text)))
+                    if excluded:
                         discarded += 1
+                        if row.source == "feinaactiva":
+                            policy_decisions.append({
+                                "id": row.url.rstrip("/").rsplit("/", 1)[-1],
+                                "title": row.title, "url": row.url,
+                                "decision": "excluded", "reasons": reasons,
+                            })
                         continue
                     row.urgent = row.urgent or normalize.is_urgent(row.title, row.text)
                     kept.append(row)
+                    if row.source == "feinaactiva":
+                        policy_decisions.append({
+                            "id": row.url.rstrip("/").rsplit("/", 1)[-1],
+                            "title": row.title, "url": row.url,
+                            "decision": "kept", "reasons": [],
+                        })
 
                 for row in kept:
-                    dbmod.upsert(con, row.row())
+                    if dbmod.upsert(con, row.row()):
+                        inserted += 1
+                    else:
+                        existing += 1
 
                 info = report.normalize_source_info(name, raw_info, kept=len(kept), discarded=discarded)
+                if isinstance(raw_info, dict) and "found" in raw_info:
+                    extra = info.setdefault("extra", {})
+                    extra["existing_duplicates"] = existing
+                    extra["duplicates"] = int(extra.get("duplicates", 0)) + existing
+                    extra["policy_discarded"] = discarded
+                    extra["accepted"] = len(kept)
+                    extra["new_records"] = inserted
+                    extra["errors"] = int(raw_info.get("errors", info["http_errors"] + info["parse_errors"]))
+                    extra["rejected"] = int(extra.get("rejected", 0)) + discarded
+                    if name == "feinaactiva":
+                        extra["policy_decisions"] = policy_decisions
+                    info["new"] = inserted
                 info["elapsed_ms"] = int((time.monotonic() - started) * 1000)
                 run_report["sources"][name] = {"ok": True, **info}
                 warn_txt = f" warnings={info['warnings']}" if info["warnings"] else ""
-                print(f"[ok] {name}: listed={info['listed']} kept={len(kept)} discarded={discarded} detail={info['detail_fetched']} cache={info['cache_hits']} http_err={info['http_errors']} parse_err={info['parse_errors']}{warn_txt}")
+                extra = info.get("extra", {})
+                audit = (f" found={extra['found']} verified={extra['verified']} rejected={extra['rejected']}"
+                         f" duplicates={extra['duplicates']} errors={extra['errors']}"
+                         if "found" in extra else "")
+                print(f"[ok] {name}: listed={info['listed']} kept={len(kept)} discarded={discarded} detail={info['detail_fetched']} cache={info['cache_hits']} http_err={info['http_errors']} parse_err={info['parse_errors']}{audit}{warn_txt}")
             except Exception as e:
                 elapsed_ms = int((time.monotonic() - started) * 1000)
                 run_report["sources"][name] = {"ok": False, "error": repr(e), "elapsed_ms": elapsed_ms}
                 print(f"[X ] {name}: {e}", file=sys.stderr)
                 continue
 
-    dbmod.refresh_active(con, days=14)
+    if not args.build_only:
+        dbmod.refresh_active(con, days=14)
     try:
         dbmod.score_rows(con)
     except Exception:
         pass
 
-    rows = all_rows(con, only_active=True)
+    rows = all_rows(con, only_active=True) or all_rows(con, only_active=False)
+    historical_jobandtalent = [dict(r) for r in con.execute(
+        "SELECT * FROM jobs WHERE source='jobandtalent' AND active=0 ORDER BY last_seen DESC"
+    )]
     total = con.execute("SELECT COUNT(*) FROM jobs").fetchone()[0]
     active = con.execute("SELECT COUNT(*) FROM jobs WHERE active=1").fetchone()[0]
     run_report["finished_at"] = datetime.now(timezone.utc).isoformat()
@@ -114,7 +187,7 @@ def main(argv=None):
     # línea de estado; si se escribe después, el HTML muestra el reporte viejo.
     Path("data/report.json").write_text(json.dumps(run_report, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    out = build(rows)
+    out = build(rows, historical_jobandtalent)
 
     print(f"\nHTML: {out}  ({active}/{total} activas)")
     if any(not v.get("ok") for v in run_report["sources"].values()):

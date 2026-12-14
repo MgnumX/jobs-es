@@ -1,72 +1,71 @@
 # jobs-es
 
-Scraper de ofertas de empleo en España. Reúne anuncios de logística, comercio y fuentes generalistas en un informe HTML autónomo que se puede filtrar sin conexión. El ranking combina salario normalizado y una estimación de coste de habitación; las estimaciones se muestran como aproximadas.
+Multi-source Spanish job aggregator focused on **hourly gross pay**, **housing/food perks**, and **local rent purchasing power** (`€/h ÷ room €/h`), compiled into a single offline-filterable HTML report.
 
-![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
-![Tests](https://github.com/MgnumX/jobs-es/actions/workflows/tests.yml/badge.svg)
-![License](https://img.shields.io/badge/license-MIT-blue)
+**Live interactive report:** [https://mgnumx.github.io/jobs-es/](https://mgnumx.github.io/jobs-es/)
+**Case study:** [mgnumx.github.io/work/jobs-es/](https://mgnumx.github.io/work/jobs-es/)
 
-## Probarlo
+![jobs-es interactive report preview](assets/preview.png)
 
-Requiere Python 3.10+ y [`uv`](https://docs.astral.sh/uv/).
+## Why it exists
+
+Spanish job boards hide hourly gross pay behind vague monthly ranges, mix direct employers with temp agencies (ETT), and never tell you whether a salary actually beats local rent. `jobs-es` normalizes pay across 10 sources into gross `€/h` (without guessing missing hours or pays), flags housing/meals/direct-hire offers, scores each offer against local room rent, and outputs a zero-dependency `jobs_es.html`.
+
+## Quickstart
 
 ```bash
+# Install with uv (Python 3.11+)
 uv sync --locked
-uv run jobs-es
-```
 
-El scraping consulta fuentes externas. Para probar una selección pequeña:
+# List registered sources and built-in search profiles
+uv run jobs-es --list-sources
 
-```bash
-uv run jobs-es --only amazon,lidl --budget 50
-```
+# Run a search profile or custom TOML config
+uv run jobs-es --profile catalunya --budget 50
+uv run jobs-es --config examples/search.example.toml
 
-Para reconstruir el HTML con los datos de la base local, sin hacer peticiones:
-
-```bash
+# Rebuild jobs_es.html offline from the local SQLite database
 uv run jobs-es --build-only
 ```
 
-El informe generado es [`jobs_es.html`](jobs_es.html). Las métricas de la última ejecución están en [`data/report.json`](data/report.json). La base de datos local se guarda en `data/jobs.db` y no se incluye en Git.
+## Search Profiles & TOML Config
 
-## Fuentes registradas
+Built-in `--profile` presets:
 
-| Fuente | Integración |
-|---|---|
-| Amazon | API pública de Amazon Jobs |
-| Correos | SuccessFactors |
-| DIA | API Teamtailor `jobs.json` |
-| InfoJobs | API oficial; requiere `INFOJOBS_CLIENT_ID` y `INFOJOBS_CLIENT_SECRET` |
-| Jobandtalent | API de ofertas |
-| Jobeka | Listados de logística |
-| Lidl | API del portal de empleo |
-| Mercadona | Portal Avature |
-| Randstad | Listado web SSR |
+| Profile | Focus | Default Sector Exclusions |
+| :--- | :--- | :--- |
+| `general` | Default Spain logistics, retail & industrial sources | `hosteleria` |
+| `logistics` | `amazon`, `correos`, `randstad`, `jobandtalent` | `hosteleria` |
+| `catalunya` | `feinaactiva` (SOC XML), `mercadona`, `lidl`, `dia`, `amazon` | `hosteleria` |
+| `hospitality` | `jobeka`, `randstad`, `jobandtalent` | None |
+| `all` | All 10 registered sources | None |
 
-Los adaptadores están en `src/jobs_es/sources/`; el registro que usa la CLI está en `src/jobs_es/sources/__init__.py`. InfoJobs se omite con un aviso si faltan credenciales. No guardes credenciales en el repositorio: expórtalas como variables de entorno.
+Custom TOML configuration example (`examples/search.example.toml`):
 
-Hay siete adaptadores escritos pero no registrados: Barceló, Fuerte, IMAN, Meliá, Palladium, RIU y Turijobs. Adecco está desactivado porque cambió su endpoint. Estos módulos no se ejecutan al lanzar `jobs-es`.
-
-## Frescura y estado
-
-GitHub Actions ejecuta el scraper una vez al día y también permite iniciarlo manualmente. El HTML y el resumen de ejecución se publican en Git; la base SQLite de Actions se restaura desde caché para conservar `first_seen` y `last_seen` entre ejecuciones habituales. La caché puede caducar o ser desalojada, así que no es un archivo histórico garantizado.
-
-La base marca como recientes las ofertas vistas durante los últimos 14 días. Es una señal de observación del scraper, no una confirmación de que la vacante siga aceptando candidaturas. Comprueba siempre el anuncio en la página del empleador antes de postular.
-
-## Desarrollo
-
-```bash
-uv run pytest -q
+```toml
+profile = "catalunya"
+sources = ["feinaactiva", "mercadona", "lidl", "amazon"]
+exclude_sectors = ["hosteleria"]
+min_hourly = 12.0
+budget = 100
+pages = 12
 ```
 
-La suite actual cubre la normalización salarial y algunos parsers con fixtures. No todos los adaptadores activos tienen pruebas de contrato todavía.
+## Architecture & Sources
 
-Para colaborar, abre un issue con la fuente o problema, el resultado esperado y una muestra pública de la respuesta que falla. Antes de añadir un portal nuevo, verifica que sus páginas o API permitan el acceso automatizado y documenta su tasa de consulta.
+- **10 registered sources:** `amazon`, `correos`, `dia`, `feinaactiva` (SOC Catalunya official XML), `jobandtalent`, `jobeka`, `lidl`, `mashumanos`, `mercadona`, `randstad`.
+- **SQLite persistence (`src/jobs_es/db.py`):** Tracks `first_seen`, `last_seen`, `active` window, deduplication keys, and historical JobandTalent offers.
+- **Strict pay normalization (`src/jobs_es/normalize.py`):** Distinguishes verified gross `€/h`, unverified monthly gross (shown separately), and convenience estimates.
+- **Standalone HTML output (`src/jobs_es/html.py`):** Generates a single self-contained `jobs_es.html` with instant client-side filtering and dark glassmorphism UI.
 
-## Decisiones
+## Security Audit
 
-- InfoJobs usa su API oficial con credenciales propias. No se intenta eludir el cliente móvil ni los controles de acceso.
-- JobToday no se registra como fuente: los detalles devolvían 403 y hubo salarios incoherentes en el origen.
-- Los anuncios con salario se normalizan a €/h para comparar; los valores convertidos de mensual/anual no son una tarifa por hora publicada. Revisa `salary_text` para el dato original.
+Audited with the official Cloudflare `security-audit` skill (`cloudflare/security-audit-skill@security-audit`). All identified trust-boundary findings (DOM XSS URL scheme validation, JSON `</script>` escaping, XML `<!DOCTYPE`/`<!ENTITY` rejection & size caps, HTTP redirect scheme & body limits, and log control-character sanitization) are remediated and verified in [SECURITY.md](SECURITY.md).
 
-Más contexto: [`README-canales.md`](README-canales.md), [`SPEC.md`](SPEC.md), [`ARCHITECTURE_FOR_REVIEW.md`](ARCHITECTURE_FOR_REVIEW.md) y el [caso de estudio en mgnumx.github.io](https://mgnumx.github.io/work/jobs-es/).
+## Testing (100% Offline)
+
+```bash
+uv run pytest -v
+```
+
+All 103 tests run offline against local fixtures with zero live network calls.

@@ -1,12 +1,28 @@
 """Genera jobs_es.html: un único archivo autónomo, filtrable offline."""
 import datetime as dt
+from html import escape
 import json
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from .normalize import quality
 
 OUT = Path(__file__).resolve().parents[2] / "jobs_es.html"
 REPORT_PATH = Path(__file__).resolve().parents[2] / "data" / "report.json"
+
+
+def safe_http_url(url: str | None) -> str:
+    """Allow only http/https URLs; return '#' for unsafe or malformed schemes."""
+    raw = (url or "").strip()
+    if not raw:
+        return "#"
+    try:
+        parts = urlsplit(raw)
+    except ValueError:
+        return "#"
+    if parts.scheme.lower() in {"http", "https"} and parts.netloc:
+        return raw
+    return "#"
 
 _CSS = """
 /* =========================================================
@@ -118,23 +134,27 @@ header{text-align:center;display:flex;flex-direction:column;align-items:center;j
 header h1{font-family:'Cinzel','UnifrakturCook','Old English Text MT',Georgia,serif;text-align:center;font-size:32px;font-weight:900;letter-spacing:0.16em;text-transform:uppercase;text-shadow:0 2px 0 #000, 0 0 22px rgba(46,230,200,0.35), 0 0 42px rgba(183,156,255,0.18);margin:0 auto;line-height:1.1;max-width:100%;overflow:visible;white-space:nowrap}
 header .sub{text-align:center;margin:8px auto 0;max-width:820px}
 @media(max-width:720px){header h1{font-size:22px;letter-spacing:0.10em;white-space:normal}}
-
-
-/* titular neogotico centrado - fix obs truncado */
-header{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px 20px 18px}
-header h1{font-family:'Cinzel','UnifrakturCook','Old English Text MT',Georgia,serif;text-align:center;font-size:32px;font-weight:900;letter-spacing:0.16em;text-transform:uppercase;text-shadow:0 2px 0 #000, 0 0 22px rgba(46,230,200,0.35), 0 0 42px rgba(183,156,255,0.18);margin:0 auto;line-height:1.1;max-width:100%;overflow:visible;white-space:nowrap}
-header .sub{text-align:center;margin:8px auto 0;max-width:820px}
-@media(max-width:720px){header h1{font-size:22px;letter-spacing:0.10em;white-space:normal}}
+#monthlySection{margin:34px 0 20px}
+#monthlySection h2{font-size:21px;margin:0 0 4px}
+#monthlySection .note{color:var(--muted);font-size:13px;margin:0 0 8px}
+#monthlyList{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+#monthlyList .sal{white-space:normal;text-align:left;overflow-wrap:anywhere}
+@media(max-width:720px){#monthlyList{grid-template-columns:1fr;gap:12px}}
+#jobandtalentHistory{margin:30px 0}
+#jobandtalentHistory summary{cursor:pointer;font-size:18px;font-weight:800}
+#jobandtalentHistory ul{list-style:none;margin:12px 0;padding:0}
+#jobandtalentHistory li{border-top:1px solid var(--line);padding:10px 4px}
+#jobandtalentHistory li .meta{display:block}
 """
 
 
 _BODY = """
 <header><h1>Jobs España · ofertas reales</h1>
-<div class="sub">Generado {gen} · Las ofertas recientes son observaciones del scraper, no confirmación de vigencia. Comprueba el anuncio en la fuente antes de postular.</div>
-<div class="sub">💰 compara el €/h normalizado con una estimación de alquiler de habitación; es una orientación, no sueldo neto ni garantía de asequibilidad.</div>
+<div class="sub">Generado {gen} · fuentes directas y nicho · 💰x = €/h ÷ €/h de habitación en esa ciudad (&gt;3 = buen chollo)</div>
 <div id="status" class="glass">{status_line}</div>
 <div id="bar" class="glass">
 <input id="q" placeholder="Puesto o ciudad..." size="22">
+<label>💶 mínimo bruto €/h <input type="number" id="minPay" min="0" step="0.5" value="15" style="width:88px"></label>
 <select id="sec"><option value="todos">todos los sectores</option>{sec_opts}</select>
 <select id="prov"><option value="todas">todas las provincias</option>{prov_opts}</select>
 <label><input type="checkbox" id="hous">🏠 alojamiento</label>
@@ -143,23 +163,38 @@ _BODY = """
 <label><input type="checkbox" id="urgent">🚀 urgente</label>
 <label><input type="checkbox" id="fresh">⏱ ≤72h</label>
 <label><input type="checkbox" id="fnew"> solo nuevas</label>
-<select id="sort"><option value="score">💰 calidad-precio</option>
-<option value="hourly">€/h ↓</option><option value="new">más nuevas</option></select>
+<label><input type="checkbox" id="unknownGross"> bruto no indicado</label>
+<label><input type="checkbox" id="estimates"> incluir estimados</label>
+<select id="sort"><option value="hourly" selected>€/h bruto ↓</option>
+<option value="score">💰 calidad-precio</option><option value="new">más nuevas</option></select>
 <span style="flex:1"></span>{chips}
 </div></header>
-<main><div class="count" id="count"></div><div id="list"></div></main>
+<main><div class="count" id="count"></div><div id="list"></div>
+<section id="monthlySection" aria-labelledby="monthlyTitle" hidden>
+  <h2 id="monthlyTitle">Salario bruto mensual confirmado · €/h no verificable</h2>
+  <p class="note">Se muestran aparte: el salario mensual está publicado, pero no hay base suficiente para calcular una tarifa bruta por hora. No cumplen por sí solas el corte estricto; «incluir estimados» puede mostrar una estimación claramente marcada.</p>
+  <div class="count" id="monthlyCount"></div><div id="monthlyList"></div>
+</section>{jobandtalent_history}{source_credit}</main>
 <script>const JOBS={jobs};const STATUS={status_json};{js}</script>
 """
 
 _JS = r"""
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const SEC_ES={hosteleria:'hostelería',logistica:'logística',comercio:'comercio',temporada:'temporada',otros:'otros'};
+const safeUrl=u=>{const s=String(u??'').trim();return /^https?:\/\//i.test(s)?esc(s):'#';};
+const SEC_ES={hosteleria:'hostelería',logistica:'logística',comercio:'comercio',temporada:'temporada',industria:'industria',artes_graficas:'artes gráficas',otros:'otros'};
 try{ const s=document.getElementById('status'); if(s && typeof STATUS==='string') s.textContent=STATUS; }catch(e){}
-let state={q:'',sec:'todos',prov:'todas',hous:false,food:false,direct:false,urgent:false,fresh:false,fnew:false,sort:'score'};
+const isGross=j=>/\bbrut(?:[oa]s?|s?)\b/i.test(j.salary_text||'');
+let state={q:'',sec:'todos',prov:'todas',hous:false,food:false,direct:false,urgent:false,fresh:false,fnew:false,minPay:15,unknownGross:false,estimates:false,sort:'hourly'};
 function render(){
   const cut=Date.now()-72*3600*1000;
   let rows=JOBS.filter(j=>{
+    if(j.source==='mashumanos'){
+      const checked=Date.parse(j.checked||'');
+      if(!Number.isFinite(checked)||Date.now()-checked>24*3600*1000)return false;
+    }
+    const pay=j.explicit?(isGross(j)||state.unknownGross?j.hourly:null):(state.estimates?j.est:null);
+    if(pay==null||pay<state.minPay)return false;
     if(state.hous&&!j.housing)return false;
     if(state.food&&!j.food)return false;
     if(state.direct&&!j.direct)return false;
@@ -174,36 +209,59 @@ function render(){
     return true;});
   const eff=j=>j.eff!=null?j.eff:-1;
   rows.sort({score:(a,b)=>((b.score??-1)-(a.score??-1))||((b.explicit?1:0)-(a.explicit?1:0)),
-             hourly:(a,b)=>(eff(b)-eff(a))||((b.explicit?1:0)-(a.explicit?1:0)),
+             hourly:(a,b)=>((b.explicit?1:0)-(a.explicit?1:0))||((isGross(b)?1:0)-(isGross(a)?1:0))||(eff(b)-eff(a)),
              new:(a,b)=>(b.posted||'').localeCompare(a.posted||'')}[state.sort]);
   $('count').textContent=rows.length+' de '+JOBS.length+' ofertas';
   $('list').innerHTML=rows.map(j=>{
     const hous=j.housing||j.hous; const food=j.food; const direct=j.direct; const urgent=j.urgent;
     const badges=[];
-    if(j.new) badges.push('<span class="badge new">NUEVA EN CAPTURA</span>');
-    if(j.explicit) badges.push(`<span class="badge salary" title="${j.salary_text?`Texto salarial: ${esc(j.salary_text)}. El €/h se normaliza para comparar.`:'Salario encontrado en el anuncio; el €/h se normaliza para comparar.'}">SALARIO EN ANUNCIO</span>`);
+    if(j.new) badges.push('<span class="badge new">NUEVA</span>');
+    if(j.explicit) badges.push(`<span class="badge salary">${isGross(j)?(/(?:hora|\/\s*h\b)/i.test(j.salary_text||'')?'BRUTO PUBLICADO':'EQ. BRUTA'):'BRUTO NO INDICADO'}</span>`);
     else if(j.est) badges.push('<span class="badge est">ESTIMADO</span>');
     if(hous) badges.push('<span class="badge housing">ALOJAMIENTO</span>');
     if(food) badges.push('<span class="badge food">COMIDA</span>');
     if(direct) badges.push('<span class="badge direct">DIRECTA</span>'); else badges.push('<span class="badge ett">ETT</span>');
     if(urgent) badges.push('<span class="badge urgent">URGENTE</span>');
     return `<article class="card glass-card">
-    <div><b><a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.title)}</a></b> ${badges.join(' ')}
+    <div><b><a href="${safeUrl(j.url)}" target="_blank" rel="noopener noreferrer">${esc(j.title)}</a></b> ${badges.join(' ')}
       <div class="meta">${esc(j.company||'-')} · ${esc(j.city||j.province||'España')}
         <span class="badge blue">${esc(j.source)}</span>
-        <span class="badge">${SEC_ES[j.sector]||esc(j.sector)}</span>
+      <span class="badge">${SEC_ES[j.sector]||esc(j.sector)}</span>
+        ${j.source==='mashumanos'&&j.checked?'· comprobada '+esc(j.checked.slice(0,10)):''}
         ${j.posted?'· '+esc(j.posted):''}</div></div>
-    <div class="sal" title="${j.salary_text?`Texto salarial: ${esc(j.salary_text)}. El €/h mostrado puede ser una conversión para comparar.`:'El €/h puede ser una conversión para comparar.'}">${j.hourly?j.hourly.toFixed(2)+' €/h'
+    <div class="sal">${j.hourly?j.hourly.toFixed(2)+' €/h'
       :j.est?`<span style="color:#93c5fd;cursor:help" title="Estimación.${j.est_src==='mediana'?' Mediana observada en este rol/ciudad.':' Convenio colectivo.'} No la vio en la oferta.">~${j.est.toFixed(2)} €/h</span>`
       :'<span style=color:#9db8aa>n/d</span>'}
       ${j.score?`<span class="score">💰 x${j.score}</span>`:''}
-      ${j.est&&!j.hourly?`<span class="score" style="color:#93c5fd">${j.est_src}</span>`:''}</div>
+      ${j.salary_text?`<span class="score" style="color:var(--muted)">${esc(j.salary_text)}</span>`:''}
+      ${j.est&&!j.hourly?`<span class="score" style="color:#93c5fd">${esc(j.est_src)}</span>`:''}</div>
   </article>`}).join('')||'<div class="empty">Sin resultados con estos filtros.</div>';
+  const monthly=JOBS.filter(j=>{
+    if(!j.monthly_gross_unverified)return false;
+    if(state.hous&&!j.housing||state.food&&!j.food||state.direct&&!j.direct||state.urgent&&!j.urgent||state.fnew&&!j.new)return false;
+    if(state.fresh){const t=Date.parse(j.posted||'')||Date.parse(j.seen||'')||0;if(t&&t<cut)return false;}
+    if(state.sec!=='todos'&&j.sector!==state.sec)return false;
+    if(state.prov!=='todas'&&j.province!==state.prov)return false;
+    if(state.q&&!(`${j.title} ${j.company} ${j.city}`).toLowerCase().includes(state.q))return false;
+    return true;
+  });
+  $('monthlySection').hidden=!monthly.length;
+  $('monthlyCount').textContent=monthly.length+' ofertas; fuera del corte estricto por €/h no verificable';
+  $('monthlyList').innerHTML=monthly.map(j=>`<article class="card glass-card">
+    <div><b><a href="${safeUrl(j.url)}" target="_blank" rel="noopener noreferrer">${esc(j.title)}</a></b>
+      <span class="badge blue">SALARIO MENSUAL</span>
+      <div class="meta">${esc(j.company||'-')} · ${esc(j.city||j.province||'España')}
+        <span class="badge blue">${esc(j.source)}</span>
+        <span class="badge">${SEC_ES[j.sector]||esc(j.sector)}</span></div></div>
+    <div class="sal"><span style="color:#9db8aa">€/h n/d</span>
+      <span class="score" style="color:var(--muted)">${esc(j.salary_text)}</span></div>
+  </article>`).join('');
 }
-for(const[id,key,type]of[['q','q'],['sec','sec'],['prov','prov'],['sort','sort'],
+for(const[id,key,type]of[['q','q'],['sec','sec'],['prov','prov'],['sort','sort'],['estimates','estimates','c'],['unknownGross','unknownGross','c'],
     ['hous','hous','c'],['food','food','c'],['direct','direct','c'],
     ['urgent','urgent','c'],['fresh','fresh','c'],['fnew','fnew','c']])
   $(id).addEventListener('input',e=>{state[key]=type==='c'?e.target.checked:e.target.value;render();});
+$('minPay').addEventListener('input',e=>{state.minPay=Number(e.target.value)||0;render();});
 document.querySelectorAll('.chip[data-sec]').forEach(c=>c.addEventListener('click',()=>{
   document.querySelectorAll('.chip[data-sec]').forEach(x=>x.classList.remove('on'));
   c.classList.add('on');state.sec=c.dataset.sec;$('sec').value=c.dataset.sec;render();}));
@@ -218,7 +276,7 @@ def _load_report() -> dict:
         return {}
 
 
-def build(rows: list[dict]) -> Path:
+def build(rows: list[dict], history_rows: list[dict] | None = None) -> Path:
     from collections import defaultdict
     import statistics
     from .normalize import CONVENIO_EST, quality, tier_of, title_cluster
@@ -283,16 +341,23 @@ def build(rows: list[dict]) -> Path:
         if is_new:
             new_today += 1
         j = {
-            "title": _title_fallback(r), "url": r["url"], "company": r["company"] or "",
+            "title": _title_fallback(r), "url": safe_http_url(r.get("url")), "company": r["company"] or "",
             "city": r["city"] or "", "province": r["province"] or "",
             "sector": r["sector"] or "otros", "source": r["source"],
             "housing": bool(r["housing"]), "food": bool(r["food"]),
             "direct": bool(r["direct"]), "urgent": bool(r["urgent"]),
             "seen": (r["first_seen"] or "")[:10],
-            "hourly": round(r["hourly"], 2) if has else None,
+            "hourly": r["hourly"] if has else None,
+            "salary_text": r.get("salary_text") or "",
+            "monthly_gross_unverified": (
+                r["source"] == "feinaactiva" and not has
+                and "€/mes brutos" in (r.get("salary_text") or "")
+                and "equivalencia €/h no verificable" in (r.get("salary_text") or "")
+                and "importes brutos mensuales en conflicto" not in (r.get("salary_text") or "")
+            ),
+            "checked": r.get("last_seen") or "",
             "est": est if not has else None, "est_src": est_src if est else "",
             "eff": eff if has or est else None,
-            "salary_text": r.get("salary_text") or "",
             "explicit": has,
             "score": score,
             "posted": (r["posted_at"] or "")[:10],
@@ -300,9 +365,31 @@ def build(rows: list[dict]) -> Path:
         }
         jobs.append(j)
 
+    history_rows = [r for r in (history_rows or [])
+                    if r.get("source") == "jobandtalent" and not r.get("active")]
+    def _history_item(r: dict) -> str:
+        return (
+            f'<li><a href="{escape(safe_http_url(r.get("url")), quote=True)}" target="_blank" rel="noopener noreferrer">'
+            f'{escape(_title_fallback(r))}</a>'
+            f'<span class="meta">{escape(r.get("company") or "JobandTalent")} · '
+            f'{escape(r.get("city") or r.get("province") or "España")} · '
+            f'Última detección: {escape(str(r.get("last_seen") or "")[:10] or "sin fecha")}</span>'
+            f'<span class="score">{escape(r.get("salary_text") or "Salario no indicado")}</span></li>'
+        )
+
+    history_items = "".join(_history_item(r) for r in history_rows)
+    jobandtalent_history = ""
+    if history_rows:
+        jobandtalent_history = (
+            '<details id="jobandtalentHistory">'
+            f'<summary>Ofertas históricas de JobandTalent: {len(history_rows)}</summary>'
+            '<p class="note">Ofertas inactivas; no se mezclan con las actuales ni con el corte de 15 €/h.</p>'
+            f'<ul>{history_items}</ul></details>'
+        )
+
     status_bits = [
         f"Generado {now.strftime('%Y-%m-%d %H:%M')}",
-        f"{len(rows)} observadas en ventana de 14 días",
+        f"{len(rows)} activas",
         f"{report.get('total_jobs', len(rows))} totales",
         f"{new_today} nuevas hoy",
         f"fuentes {ok_sources}/{total_sources} OK",
@@ -310,21 +397,33 @@ def build(rows: list[dict]) -> Path:
     if warn_sources:
         status_bits.append("⚠ " + ", ".join(warn_sources))
     status_line = " · ".join(status_bits)
-    status_json = json.dumps(status_line, ensure_ascii=False)
+    status_json = json.dumps(status_line, ensure_ascii=False).replace("</", "<\\/")
 
     sectors = sorted({j["sector"] for j in jobs})
     provs = sorted({(j["province"] or j["city"]).title() for j in jobs
                     if (j["province"] or j["city"])})
     chips = '<span class="chip on" data-sec="todos">todo</span>' + "".join(
-        f'<span class="chip" data-sec="{s}">{_sec_name(s)}</span>'
-        for s in sectors if s in ("hosteleria", "logistica", "comercio", "temporada"))
+        f'<span class="chip" data-sec="{escape(s, quote=True)}">{escape(_sec_name(s))}</span>'
+        for s in sectors if s in ("hosteleria", "logistica", "comercio", "temporada", "industria", "artes_graficas"))
+    source_dates = [str(r.get("last_seen") or "")[:10] for r in rows
+                    if r.get("source") == "feinaactiva" and r.get("last_seen")]
+    source_credit = ""
+    if source_dates:
+        checked_at = escape(max(source_dates))
+        source_credit = (
+            '<div class="meta">Fuente: <a href="https://feinaactiva.gencat.cat/">'
+            'Generalitat de Catalunya, Departament d\'Empresa i Treball — SOC, Feina Activa</a>. '
+            f"Última consulta: {checked_at}.</div>"
+        )
     html = _BODY.format(
         gen=dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
-        status_line=status_line,
+        status_line=escape(status_line),
         status_json=status_json,
-        sec_opts="".join(f'<option value="{s}">{s}</option>' for s in sectors),
-        prov_opts="".join(f'<option value="{p}">{p}</option>' for p in provs),
+        sec_opts="".join(f'<option value="{escape(s, quote=True)}">{escape(s)}</option>' for s in sectors),
+        prov_opts="".join(f'<option value="{escape(p, quote=True)}">{escape(p)}</option>' for p in provs),
         chips=chips,
+        source_credit=source_credit,
+        jobandtalent_history=jobandtalent_history,
         jobs=json.dumps(jobs, ensure_ascii=False).replace("</", "<\\/"),
         js=_JS,
     )
@@ -338,4 +437,5 @@ def build(rows: list[dict]) -> Path:
 
 def _sec_name(s: str) -> str:
     return {"hosteleria": "🏨 hostelería", "logistica": "📦 logística",
-            "comercio": "🛒 comercio", "temporada": "⛺ temporada"}.get(s, s)
+            "comercio": "🛒 comercio", "temporada": "⛺ temporada",
+            "industria": "🏭 industria", "artes_graficas": "🖨 artes gráficas"}.get(s, s)

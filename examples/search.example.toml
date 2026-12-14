@@ -1,0 +1,9 @@
+# Example jobs-es search configuration
+# Run with: uv run jobs-es --config examples/search.example.toml
+
+profile = "catalunya"
+sources = ["feinaactiva", "mercadona", "lidl", "amazon"]
+exclude_sectors = ["hosteleria"]
+min_hourly = 12.0
+budget = 100
+pages = 12
