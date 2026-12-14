@@ -69,4 +69,4 @@ Para colaborar, abre un issue con la fuente o problema, el resultado esperado y 
 - JobToday no se registra como fuente: los detalles devolvían 403 y hubo salarios incoherentes en el origen.
 - Los anuncios con salario se normalizan a €/h para comparar; los valores convertidos de mensual/anual no son una tarifa por hora publicada. Revisa `salary_text` para el dato original.
 
-Más contexto: [`README-canales.md`](README-canales.md), [`SPEC.md`](SPEC.md) y [`ARCHITECTURE_FOR_REVIEW.md`](ARCHITECTURE_FOR_REVIEW.md).
+Más contexto: [`README-canales.md`](README-canales.md), [`SPEC.md`](SPEC.md), [`ARCHITECTURE_FOR_REVIEW.md`](ARCHITECTURE_FOR_REVIEW.md) y el [caso de estudio en mgnumx.github.io](https://mgnumx.github.io/work/jobs-es/).
