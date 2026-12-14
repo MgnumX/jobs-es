@@ -4,7 +4,7 @@ from urllib.parse import urljoin
 
 from .. import httpclient as hc, register, report
 from ..models import Job
-from ..normalize import classify_text, parse_salary, sector_of
+from ..normalize import classify_hiring_channel, classify_text, parse_salary_strict, sector_of
 
 NAME = "correos"
 BASE = "https://empleo.correos.com"
@@ -73,8 +73,8 @@ def _detail(url: str) -> dict:
     title = re.sub(r"^Madrid\s*[-–]?\s*", "", title, flags=re.I).strip()
     sector = sector_of(title, text)
     housing, food = classify_text(text)
-    hourly, salary_text = parse_salary(text)
-    return {"title": title, "text": text, "sector": sector, "housing": housing, "food": food, "hourly": hourly, "salary_text": salary_text}
+    parsed = parse_salary_strict(text)
+    return {"title": title, "text": text, "sector": sector, "housing": housing, "food": food, **parsed}
 
 
 @register("correos")
@@ -107,7 +107,8 @@ def run(con, *, pages: int = 8, detail_budget: int = 80, budget: int | None = No
         # filtra logistica ya en stub si hint lo indica, sino deja que detail decida
         sec = sector_of(hint)
         jobs.append(Job(source=NAME, url=url, title=hint, company="Correos Express",
-                        city=city, province=city, sector=sec, direct=True))
+                        city=city, province=city, sector=sec, direct=True,
+                        hiring_channel=classify_hiring_channel(NAME, "Correos Express", True)))
     from ..db import known_ids
     seen = known_ids(con, {j.id for j in jobs})
     fresh = [j for j in jobs if j.id not in seen]
@@ -140,6 +141,10 @@ def run(con, *, pages: int = 8, detail_budget: int = 80, budget: int | None = No
         j.housing, j.food = d["housing"], d["food"]
         j.hourly = d["hourly"]
         j.salary_text = d["salary_text"] or ""
+        j.salary_kind = d["salary_kind"]
+        j.gross_status = d["gross_status"]
+        j.salary_basis = d["salary_basis"]
+        j.hiring_channel = classify_hiring_channel(NAME, j.company, True)
         j.text = txt[:1500]
         filtered.append(j)
     # stubs fuera de budget solo si hint ya era logistica

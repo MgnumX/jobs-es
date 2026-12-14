@@ -3,13 +3,10 @@ import datetime as dt
 
 from .. import register, httpclient as hc
 from ..models import Job
-from ..normalize import sector_of
+from ..normalize import classify_hiring_channel, sector_of
 
 API = ("https://www.amazon.jobs/en/search.json?country=ESP&sort=recent"
        "&result_limit=100&offset={off}")
-
-# ponytail: Amazon no publica €/h; estimación convenio+extras 2026 (~22.260€/año).
-AMAZON_HOURLY_EST = 10.60
 
 _PROVINCE_FIX = {
     "Community of Madrid": "Madrid", "Catalonia": "Barcelona",
@@ -49,8 +46,12 @@ def run(con, *, max_pages: int = 10, **_) -> tuple[list[Job], str]:
                 company=j.get("company_name") or "Amazon",
                 city=city, province=prov,
                 sector=sector_of(j.get("title") or "", "almacen logistica"),
-                salary_text=f"~{AMAZON_HOURLY_EST:.2f} €/h (est. convenio)",
-                hourly=AMAZON_HOURLY_EST,
+                salary_text="",
+                hourly=None,
+                salary_kind="estimated",
+                gross_status="unknown",
+                salary_basis="no_salary_published_convenio_estimate_only",
+                hiring_channel=classify_hiring_channel("amazon", j.get("company_name") or "Amazon", True),
                 direct=True,
                 posted_at=_iso(j.get("posted_date", "")),
             ))

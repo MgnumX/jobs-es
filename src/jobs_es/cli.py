@@ -171,6 +171,7 @@ def main(argv=None):
         dbmod.refresh_active(con, days=14)
     elif con.execute("SELECT COUNT(*) FROM jobs WHERE active=1").fetchone()[0] == 0:
         dbmod.refresh_active(con, days=14, anchor_to_latest=True)
+    dbmod.invalidate_unverified_legacy(con)
     try:
         dbmod.score_rows(con)
     except Exception:
@@ -186,9 +187,20 @@ def main(argv=None):
     ]
     total = con.execute("SELECT COUNT(*) FROM jobs").fetchone()[0]
     active = con.execute("SELECT COUNT(*) FROM jobs WHERE active=1").fetchone()[0]
+    sources_in_active_db = {
+        r[0]: r[1] for r in con.execute("SELECT source, COUNT(*) FROM jobs WHERE active=1 GROUP BY source ORDER BY source")
+    }
     run_report["finished_at"] = datetime.now(timezone.utc).isoformat()
     run_report["total_jobs"] = total
     run_report["active_jobs"] = active
+    run_report["active_window_days"] = 14
+    run_report["sources_registered"] = sorted(SOURCES)
+    run_report["sources_executed"] = sorted(run_report["sources"].keys())
+    run_report["sources_with_last_run_results"] = sorted(
+        k for k, v in run_report["sources"].items()
+        if v.get("ok") and int(v.get("listed") or 0) > 0
+    )
+    run_report["sources_in_active_db"] = sources_in_active_db
     # escribir el reporte ANTES de build(): html.build lee report.json para la
     # línea de estado; si se escribe después, el HTML muestra el reporte viejo.
     Path("data/report.json").write_text(json.dumps(run_report, indent=2, ensure_ascii=False), encoding="utf-8")

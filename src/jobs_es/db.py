@@ -5,6 +5,7 @@ from pathlib import Path
 DB_PATH = Path(__file__).resolve().parents[2] / "data" / "jobs.db"
 
 _COLS = ("id source title company city province sector url salary_text hourly "
+         "salary_kind gross_status salary_basis hiring_channel "
          "housing food direct urgent posted_at first_seen last_seen hourly_est est_src "
          "active canonical_url dedupe_key hourly_low hourly_high eff_hourly score score_src est_conf hours_to_rent").split()
 
@@ -13,6 +14,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     id TEXT PRIMARY KEY, source TEXT, title TEXT, company TEXT,
     city TEXT DEFAULT '', province TEXT DEFAULT '', sector TEXT DEFAULT '',
     url TEXT UNIQUE, salary_text TEXT DEFAULT '', hourly REAL,
+    salary_kind TEXT DEFAULT '', gross_status TEXT DEFAULT '', salary_basis TEXT DEFAULT '', hiring_channel TEXT DEFAULT '',
     housing INTEGER DEFAULT 0, food INTEGER DEFAULT 0, direct INTEGER DEFAULT 0,
     urgent INTEGER DEFAULT 0,
     posted_at TEXT DEFAULT '', first_seen TEXT DEFAULT '', last_seen TEXT DEFAULT '',
@@ -43,6 +45,10 @@ def _migrate(con: sqlite3.Connection):
         "ALTER TABLE jobs ADD COLUMN hourly_est REAL",
         "ALTER TABLE jobs ADD COLUMN est_src TEXT DEFAULT ''",
         "ALTER TABLE jobs ADD COLUMN urgent INTEGER DEFAULT 0",
+        "ALTER TABLE jobs ADD COLUMN salary_kind TEXT DEFAULT ''",
+        "ALTER TABLE jobs ADD COLUMN gross_status TEXT DEFAULT ''",
+        "ALTER TABLE jobs ADD COLUMN salary_basis TEXT DEFAULT ''",
+        "ALTER TABLE jobs ADD COLUMN hiring_channel TEXT DEFAULT ''",
     ]
     for stmt in stmts:
         try:
@@ -113,10 +119,13 @@ def upsert(con: sqlite3.Connection, row: dict) -> bool:
         nv = row.get(c)
         if nv and c not in ("id", "first_seen") and not old[c]:
             updates[c] = nv
-    if row.get("source") == "feinaactiva":
+    if row.get("source") == "feinaactiva" or row.get("salary_kind"):
         # Replace prior assumption-based hourly conversions with current evidence, including NULL.
         updates["hourly"] = row.get("hourly")
         updates["salary_text"] = row.get("salary_text") or ""
+        for k in ("salary_kind", "gross_status", "salary_basis", "hiring_channel"):
+            if row.get(k):
+                updates[k] = row.get(k)
     updates["last_seen"] = now
     updates["active"] = 1
     if updates:
@@ -124,6 +133,22 @@ def upsert(con: sqlite3.Connection, row: dict) -> bool:
         con.execute(f"UPDATE jobs SET {sets} WHERE id=?",
                     [*updates.values(), row["id"]])
     return False
+
+
+def invalidate_unverified_legacy(con: sqlite3.Connection) -> int:
+    """Amendment 5: Invalidate legacy hourly values lacking verified salary_kind; never upgrade legacy rows."""
+    cur = con.execute(
+        """
+        UPDATE jobs
+        SET hourly = NULL,
+            salary_kind = CASE WHEN COALESCE(TRIM(salary_text), '') != '' THEN 'estimated' ELSE 'unknown' END,
+            salary_basis = 'legacy_invalidated_missing_evidence'
+        WHERE hourly IS NOT NULL
+          AND COALESCE(salary_kind, '') NOT IN ('published_hourly', 'calculated_verified')
+        """
+    )
+    con.commit()
+    return cur.rowcount
 
 
 def score_rows(con: sqlite3.Connection):

@@ -5,7 +5,14 @@ import json
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from .normalize import MIN_HOURLY, extract_city_from_title, quality
+from .normalize import (
+    MIN_HOURLY,
+    classify_hiring_channel,
+    detect_gross_status,
+    extract_city_from_title,
+    quality,
+    rent_info,
+)
 
 OUT = Path(__file__).resolve().parents[2] / "jobs_es.html"
 REPORT_PATH = Path(__file__).resolve().parents[2] / "data" / "report.json"
@@ -279,10 +286,11 @@ _BODY = """
   <details id="methodology">
     <summary>Metodología, fuentes de alquiler y limitaciones</summary>
     <ul>
-      <li><strong>Ratio × alquiler:</strong> <code>(€/h bruto) ÷ (habitación mensual / 175 h)</code>. Mide cuántas veces cubre el salario bruto por hora el coste por hora equivalente de una habitación en esa ciudad.</li>
-      <li><strong>Referencias de alquiler (enero 2026):</strong> estimaciones orientativas de habitación compartida por ciudad y área metropolitana (p. ej. Madrid 550 €, cinturón sur/este Madrid y Barcelona 450–480 €, Barcelona ciudad 500 €, Valencia 420 €, Zaragoza 320 €, Murcia 280 €; si la oferta no indica ciudad ni provincia se aplica la media orientativa de 350 €/mes).</li>
-      <li><strong>Normalización salarial:</strong> solo entran en el corte verificado ofertas entre <code>7.00</code> y <code>25.00 €/h</code> para evitar divisiones erróneas de media jornada y comisiones infladas. La etiqueta <code>BRUTO NO INDICADO</code> señala importes publicados sin confirmar literalmente «bruto».</li>
-      <li><strong>Limitación:</strong> indicador orientativo en bruto; no descuenta IRPF, cotizaciones a la Seguridad Social ni transporte o manutención.</li>
+      <li><strong>4 niveles salariales:</strong> <code>HORA PUBLICADA</code> (tarifa por hora literal), <code>CALCULADO VERIFICADO</code> (equivalencia exacta con horas semanales y pagas publicadas), <code>ESTIMADO</code> (rango mensual/anual sin horas o convenio orientativo, oculto por defecto) y <code>SIN SALARIO</code>.</li>
+      <li><strong>Confirmación de bruto separada:</strong> <code>BRUTO CONFIRMADO</code> exige mención explícita de bruto; <code>BRUTO NO INDICADO</code> indica importe publicado sin aclarar bruto/neto; los importes netos se excluyen de estadísticas brutas.</li>
+      <li><strong>Canales de contratación:</strong> <code>DIRECTA</code> (empleador directo), <code>ETT</code> (empresa de trabajo temporal), <code>INTERMEDIARIO</code> (agregador sin empleador final confirmado) y <code>CANAL N/D</code>.</li>
+      <li><strong>Supuestos orientativos de alquiler (enero 2026):</strong> sin fuente externa observada; son supuestos internos de habitación compartida por municipio/área metropolitana o provincia (fallback genérico 350 €/mes excluido de rankings municipales). Ratio: <code>(€/h) ÷ (habitación / 175 h)</code>.</li>
+      <li><strong>Vigencia y cobertura de fuentes:</strong> ventana activa de 14 días desde el último rastreo; en el último rastreo automático <code>randstad</code> devolvió 0 ofertas (causa no verificada).</li>
     </ul>
   </details>
   {jobandtalent_history}
@@ -334,11 +342,25 @@ function render(){
     const hous=j.housing||j.hous; const food=j.food; const direct=j.direct; const urgent=j.urgent;
     const badges=[];
     if(j.new) badges.push('<span class="badge new">NUEVA</span>');
-    if(j.explicit) badges.push(`<span class="badge salary">${isGross(j)?(/(?:hora|\/\s*h\b)/i.test(j.salary_text||'')?'BRUTO PUBLICADO':'EQ. BRUTA'):'BRUTO NO INDICADO'}</span>`);
-    else if(j.est) badges.push('<span class="badge est">ESTIMADO</span>');
+    const sk=j.salary_kind||(j.explicit?'published_hourly':(j.est?'estimated':'unknown'));
+    const gs=j.gross_status||(isGross(j)?'confirmed_gross':(j.salary_text?'unspecified':'unknown'));
+    if(j.explicit){
+      const kindLbl=sk==='calculated_verified'?'EQ. BRUTA':'HORA PUBLICADA';
+      const grossLbl=gs==='confirmed_gross'?(sk==='calculated_verified'?'BRUTO CONFIRMADO':'BRUTO PUBLICADO'):(gs==='net'?'NETO':'BRUTO NO INDICADO');
+      badges.push(`<span class="badge salary">${kindLbl}</span>`);
+      badges.push(`<span class="badge">${grossLbl}</span>`);
+    } else if(j.est || sk==='estimated'){
+      badges.push('<span class="badge est">ESTIMADO</span>');
+      if(gs==='confirmed_gross') badges.push('<span class="badge">BRUTO CONFIRMADO</span>');
+      else if(gs==='unspecified') badges.push('<span class="badge">BRUTO NO INDICADO</span>');
+    }
     if(hous) badges.push('<span class="badge housing">ALOJAMIENTO</span>');
     if(food) badges.push('<span class="badge food">COMIDA</span>');
-    if(direct) badges.push('<span class="badge direct">DIRECTA</span>'); else badges.push('<span class="badge ett">ETT</span>');
+    const hc=j.hiring_channel||(direct?'direct':'ett');
+    if(hc==='direct') badges.push('<span class="badge direct">DIRECTA</span>');
+    else if(hc==='ett') badges.push('<span class="badge ett">ETT</span>');
+    else if(hc==='intermediary') badges.push('<span class="badge blue">INTERMEDIARIO</span>');
+    else badges.push('<span class="badge">CANAL N/D</span>');
     if(urgent) badges.push('<span class="badge urgent">URGENTE</span>');
     const payHtml=j.hourly
       ?`<div class="pay-fig">${j.hourly.toFixed(2)} €/h</div>`
@@ -459,16 +481,19 @@ def build(rows: list[dict], history_rows: list[dict] | None = None) -> Path:
         title = _title_fallback(r)
         city = (r.get("city") or "").strip() or extract_city_from_title(title)
         province = (r.get("province") or "").strip() or city
+        rinfo = rent_info(city, province)
         raw_hourly = r.get("hourly")
-        has = bool(raw_hourly is not None and float(raw_hourly) >= MIN_HOURLY)
-        hourly_val = float(raw_hourly) if has else None
-        if has and r.get("score") is not None and r.get("eff_hourly") is not None and (r.get("city") or "").strip():
-            est = None
-            eff = r.get("eff_hourly")
-            score = r.get("score")
-            est_src = r.get("score_src") or r.get("est_src") or ""
-        elif has:
-            eff = round(hourly_val, 2)
+        s_kind = r.get("salary_kind") or ""
+        g_status = r.get("gross_status") or (detect_gross_status(r.get("salary_text") or "") if (r.get("salary_text") or "").strip() else "unknown")
+        is_verified = (
+            s_kind in {"published_hourly", "calculated_verified"}
+            and raw_hourly is not None
+            and float(raw_hourly) >= MIN_HOURLY
+            and g_status != "net"
+        )
+        hourly_val = round(float(raw_hourly), 2) if is_verified else None
+        if is_verified:
+            eff = hourly_val
             est = None
             est_src = ""
             score = quality(hourly_val, city, province)
@@ -477,6 +502,11 @@ def build(rows: list[dict], history_rows: list[dict] | None = None) -> Path:
             eff, est_src = _est(r_ctx)
             est = eff
             score = quality(eff, city, province) if eff else None
+            if not s_kind:
+                s_kind = "estimated" if (est is not None or (r.get("salary_text") or "").strip()) else "unknown"
+        h_channel = r.get("hiring_channel") or classify_hiring_channel(
+            r.get("source") or "", r.get("company") or "", bool(r.get("direct"))
+        )
         is_new = (r.get("first_seen") or "")[:10] == today
         if is_new:
             new_today += 1
@@ -485,20 +515,27 @@ def build(rows: list[dict], history_rows: list[dict] | None = None) -> Path:
             "city": city, "province": province,
             "sector": r["sector"] or "otros", "source": r["source"],
             "housing": bool(r["housing"]), "food": bool(r["food"]),
-            "direct": bool(r["direct"]), "urgent": bool(r["urgent"]),
+            "direct": h_channel == "direct", "urgent": bool(r["urgent"]),
+            "hiring_channel": h_channel,
             "seen": (r["first_seen"] or "")[:10],
             "hourly": hourly_val,
+            "salary_kind": s_kind,
+            "gross_status": g_status,
+            "salary_basis": r.get("salary_basis") or "",
+            "rent_scope": rinfo["scope"],
+            "rent_eur": rinfo["rent"],
+            "rent_municipal_eligible": rinfo["is_municipal_eligible"],
             "salary_text": r.get("salary_text") or "",
             "monthly_gross_unverified": (
-                r["source"] == "feinaactiva" and not has
+                r["source"] == "feinaactiva" and not is_verified
                 and "€/mes brutos" in (r.get("salary_text") or "")
                 and "equivalencia €/h no verificable" in (r.get("salary_text") or "")
                 and "importes brutos mensuales en conflicto" not in (r.get("salary_text") or "")
             ),
             "checked": r.get("last_seen") or "",
-            "est": est if not has else None, "est_src": est_src if est else "",
-            "eff": eff if has or est else None,
-            "explicit": has,
+            "est": est if not is_verified else None, "est_src": est_src if est else "",
+            "eff": eff if is_verified or est else None,
+            "explicit": is_verified,
             "score": score,
             "posted": (r["posted_at"] or "")[:10],
             "new": 1 if is_new else 0,
@@ -533,12 +570,15 @@ def build(rows: list[dict], history_rows: list[dict] | None = None) -> Path:
         )
 
     latest_snapshot = max((str(r.get("last_seen") or "")[:10] for r in rows if r.get("last_seen")), default="")
+    reg_n = len(report.get("sources_registered") or []) or 10
+    exec_n = len(report.get("sources_executed") or sources) or total_sources
+    res_n = len(report.get("sources_with_last_run_results") or [k for k, s in sources.items() if int(s.get("listed") or 0) > 0])
+    active_src_n = len({j["source"] for j in jobs})
     status_bits = [
         f"Snapshot {latest_snapshot}" if latest_snapshot else f"Generado {now.strftime('%Y-%m-%d %H:%M')}",
-        f"{len(rows)} activas",
+        f"{len(rows)} activas (14d)",
         f"{report.get('total_jobs', len(rows))} totales",
-        f"{new_today} nuevas hoy",
-        f"fuentes {ok_sources}/{total_sources} OK",
+        f"fuentes: {reg_n} reg · {exec_n} ejec · {res_n} último rastreo · {active_src_n} activas",
     ]
     if warn_sources:
         status_bits.append("⚠ " + ", ".join(warn_sources))

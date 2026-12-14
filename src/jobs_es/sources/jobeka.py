@@ -3,7 +3,7 @@ import re
 
 from .. import httpclient as hc, register, report
 from ..models import Job
-from ..normalize import classify_text, extract_city_from_title, parse_salary, sector_of
+from ..normalize import classify_hiring_channel, classify_text, extract_city_from_title, parse_salary_strict, sector_of
 
 NAME = "jobeka"
 BASE = "https://es.jobeka.com"
@@ -81,9 +81,9 @@ def _detail(url: str) -> dict:
     if sector != "logistica":
         sector = "logistica"
     housing, food = classify_text(text)
-    hourly, salary_text = parse_salary(text)
+    parsed = parse_salary_strict(text)
     city = extract_city_from_title(title)
-    return {"title": title, "city": city, "text": text, "sector": sector, "housing": housing, "food": food, "hourly": hourly, "salary_text": salary_text}
+    return {"title": title, "city": city, "text": text, "sector": sector, "housing": housing, "food": food, **parsed}
 
 
 @register("jobeka")
@@ -110,7 +110,8 @@ def run(con, *, pages: int = 6, detail_budget: int = 80, budget: int | None = No
     for url, hint in listing.items():
         city = extract_city_from_title(hint)
         jobs.append(Job(source=NAME, url=url, title=hint, company="",
-                        city=city, province=city, sector="logistica", direct=False))
+                        city=city, province=city, sector="logistica", direct=False,
+                        hiring_channel=classify_hiring_channel(NAME, "", False)))
     from ..db import known_ids
     seen = known_ids(con, {j.id for j in jobs})
     fresh = [j for j in jobs if j.id not in seen]
@@ -140,6 +141,10 @@ def run(con, *, pages: int = 6, detail_budget: int = 80, budget: int | None = No
         j.housing, j.food = d["housing"], d["food"]
         j.hourly = d["hourly"]
         j.salary_text = d["salary_text"]
+        j.salary_kind = d["salary_kind"]
+        j.gross_status = d["gross_status"]
+        j.salary_basis = d["salary_basis"]
+        j.hiring_channel = classify_hiring_channel(NAME, j.company, False)
         j.text = d["text"][:1500]
         filtered.append(j)
     # también incluir los no fetcheados (fuera de budget) como stubs logistica para no perder volumen

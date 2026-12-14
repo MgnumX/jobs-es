@@ -10,7 +10,7 @@ from selectolax.lexbor import LexborHTMLParser
 
 from .. import httpclient as hc, register, report
 from ..models import Job
-from ..normalize import _num, classify_text, is_ett, sector_of
+from ..normalize import _num, classify_hiring_channel, classify_text, is_ett, sector_of
 
 NAME = "feinaactiva"
 FEED = "https://feinaactiva.gencat.cat/api/offers/offers-xml"
@@ -324,12 +324,27 @@ def _parse_detail(candidate: dict, page: str) -> tuple[Job | None, dict]:
         + "\n[FA_VALUED]\n" + "\n".join(valued)
     )
     housing, food = classify_text(candidate["text"])
+    sel = salary.get("selected") or {}
+    if salary["hourly"] is not None:
+        s_kind = "published_hourly" if salary["hourly_basis"] == "tarifa bruta por hora publicada" else "calculated_verified"
+        g_status = "confirmed_gross"
+    elif salary["statements"]:
+        s_kind = "estimated"
+        cond = sel.get("condition")
+        g_status = "confirmed_gross" if cond == "gross" else "net" if cond == "net" else "unspecified"
+    else:
+        s_kind = "unknown"
+        g_status = "unknown"
+    is_direct = not is_ett(candidate["company"])
     job = Job(
         source=NAME, url=candidate["url"], title=candidate["title"][:120],
         company=candidate["company"], city=candidate["city"], province=candidate["province"],
         sector=candidate["sector"], salary_text=salary["salary_text"],
-        hourly=salary["hourly"], housing=housing, food=food,
-        direct=not is_ett(candidate["company"]), posted_at=candidate["posted_at"],
+        hourly=salary["hourly"], salary_kind=s_kind, gross_status=g_status,
+        salary_basis=salary["hourly_basis"] or "unverifiable_or_missing",
+        hiring_channel=classify_hiring_channel(NAME, candidate["company"], is_direct),
+        housing=housing, food=food,
+        direct=is_direct, posted_at=candidate["posted_at"],
         text=requirements_text[:8000],
     )
     return job, {

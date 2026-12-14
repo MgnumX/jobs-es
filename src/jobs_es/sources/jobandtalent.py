@@ -4,7 +4,7 @@ import unicodedata
 
 from .. import register, httpclient as hc
 from ..models import Job
-from ..normalize import classify_text, period_hourly, sector_of
+from ..normalize import classify_hiring_channel, classify_text, period_hourly, sector_of
 
 API = "https://jobs.jobandtalent.com/job_opportunities"
 HDRS = {"Accept": "application/json", "Content-Type": "application/json",
@@ -59,9 +59,25 @@ def run(con, *, detail_budget: int = 200, **_) -> tuple[list[Job], str]:
             for x in items:
                 pay = x.get("payRate") or {}
                 sal = pay.get("baseSalary")
-                period = pay.get("baseSalaryPeriod") or ""
-                hourly = period_hourly(sal, period)
-                sal_txt = f"{sal} €/{'h' if 'hour' in period else 'mes'}" if sal else ""
+                period = (pay.get("baseSalaryPeriod") or "").lower()
+                if sal and "hour" in period:
+                    hourly = period_hourly(sal, "hour")
+                    sal_txt = f"{sal} €/h"
+                    sal_kind = "published_hourly" if hourly is not None else "unknown"
+                    gross_status = "unspecified" if hourly is not None else "unknown"
+                    sal_basis = "api_published_hourly" if hourly is not None else "hourly_out_of_range"
+                elif sal:
+                    hourly = None
+                    sal_txt = f"{sal} €/mes" if "month" in period else f"{sal} € ({period})" if period else f"{sal} €"
+                    sal_kind = "estimated"
+                    gross_status = "unspecified"
+                    sal_basis = "api_published_non_hourly_unverified_hours"
+                else:
+                    hourly = None
+                    sal_txt = ""
+                    sal_kind = "unknown"
+                    gross_status = "unknown"
+                    sal_basis = "no_salary_published"
                 city, prov_name = _loc(x.get("formattedLocation", ""))
                 title = x.get("title") or ""
                 desc = re.sub(r"\s+", " ", x.get("description") or "")
@@ -69,13 +85,17 @@ def run(con, *, detail_budget: int = 200, **_) -> tuple[list[Job], str]:
                 fn = x.get("jobFunctionSlug") or "ofertas"
                 pslug = _slugify(prov_name) or prov
                 url = f"https://jobs.jobandtalent.com/es/{fn}/{pslug}/{x.get('slug')}"
+                comp = (x.get("companyName") or "").strip()
                 # dedupe: JT repite la misma oferta como "versiones" distintas
                 jobs[f"{title}|{x.get('companyName')}|{city}"] = Job(
                     source="jobandtalent", url=url,
-                    title=title, company=(x.get("companyName") or "").strip(),
+                    title=title, company=comp,
                     city=city, province=prov_name.title() or prov.title(),
                     sector=sector_of(title, desc),
                     salary_text=sal_txt, hourly=hourly,
+                    salary_kind=sal_kind, gross_status=gross_status,
+                    salary_basis=sal_basis,
+                    hiring_channel=classify_hiring_channel("jobandtalent", comp, False),
                     housing=h, food=f, direct=False,
                     posted_at=(x.get("createdAt") or "")[:10],
                     text=desc[:1200])

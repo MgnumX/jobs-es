@@ -18,7 +18,7 @@ def canonical_url(url: str) -> str:
 # --- Salario -------------------------------------------------------------
 
 _NUM = r"(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d{1,3}(?:\.\d{3})*[.,]\d{1,2}|\d{1,6})"
-_PAT_H = re.compile(_NUM + r"\s*(?:EUR|€)?\s*(?:brutos?\s*)?(?:por\s*hora|/hora|/\s*h\b)", re.I)
+_PAT_H = re.compile(_NUM + r"\s*(?:EUR|€)?\s*(?:(?:brut[oa]s?|net[oa]s?)\s*)?(?:por\s*hora|/hora|/\s*h\b)", re.I)
 _PAT_M = re.compile(_NUM + r"\s*(?:EUR|€)\s*(?:brutos?\s*)?(?:(?:/|al\s*|por\s*|al)\s*)?(?:mes|mensual(?:es)?)", re.I)
 _PAT_A = re.compile(_NUM + r"\s*(?:EUR|€)\s*(?:brut[oa]s?\s*)?(?:/|al\s*|por\s*|año|ano\b|anual)", re.I)
 # par estilo Bizneo: "25,000 € - 30,000 € Bruto/año"
@@ -160,6 +160,138 @@ def parse_salary(text: str) -> tuple[float | None, str]:
             if MIN_HOURLY <= v <= MAX_HOURLY:
                 return v, m2.group(0).strip()
     return None, ""
+
+
+SALARY_KINDS = ("published_hourly", "calculated_verified", "estimated", "unknown")
+GROSS_STATUSES = ("confirmed_gross", "unspecified", "net", "unknown")
+HIRING_CHANNELS = ("direct", "ett", "intermediary", "unknown")
+
+_GROSS_WORD_RE = re.compile(r"\bbrut(?:[oa]s?|s?)\b", re.I)
+_NET_WORD_RE = re.compile(r"\bnet(?:[oa]s?|s?)\b", re.I)
+_EXPLICIT_WEEKLY_HOURS_RE = re.compile(
+    r"(\d{1,2}(?:[.,]\d+)?)\s*(?:h|horas?|hores?)\s*(?:[-–,]\s*(?:jornada\s*)?)?"
+    r"(?:semanales?|setmanals?|/\s*(?:semana|setmana|sem))\b",
+    re.I,
+)
+_EXPLICIT_PAYS_RE = re.compile(r"\b(\d{1,2})\s+pag(?:as|ues)\b", re.I)
+
+
+def detect_gross_status(text: str) -> str:
+    """Classify gross/net confirmation independently of hourly-rate evidence."""
+    t = (text or "").strip()
+    if not t:
+        return "unknown"
+    has_gross = bool(_GROSS_WORD_RE.search(t))
+    has_net = bool(_NET_WORD_RE.search(t))
+    if has_net and not has_gross:
+        return "net"
+    if has_gross:
+        return "confirmed_gross"
+    if re.search(r"\d", t):
+        return "unspecified"
+    return "unknown"
+
+
+def parse_salary_strict(text: str) -> dict:
+    """Strict 4-way salary parser. Never converts monthly/annual/weekly to verified hourly without explicit hours/pays."""
+    t = text or ""
+    # 1. Literal hourly pattern (_PAT_H)
+    mh = _PAT_H.search(t)
+    if mh:
+        v = _num(mh.group(1), dot_decimal=True)
+        if MIN_HOURLY <= v <= MAX_HOURLY:
+            rm = _RANGE.search(t[max(0, mh.start() - 12):mh.end()])
+            if rm:
+                lo, hi = _num(rm.group(1), dot_decimal=True), _num(rm.group(2), dot_decimal=True)
+                if hi > lo and MIN_HOURLY <= lo <= MAX_HOURLY:
+                    v = lo
+            ctx = t[max(0, mh.start() - 40):mh.end() + 40]
+            gs = detect_gross_status(ctx)
+            if gs == "net":
+                return {
+                    "hourly": None,
+                    "salary_text": mh.group(0).strip(),
+                    "salary_kind": "published_hourly",
+                    "gross_status": "net",
+                    "salary_basis": "published_hourly_net_excluded_from_gross",
+                }
+            return {
+                "hourly": round(v, 2),
+                "salary_text": mh.group(0).strip(),
+                "salary_kind": "published_hourly",
+                "gross_status": gs if gs != "unknown" else "unspecified",
+                "salary_basis": "published_hourly_rate",
+            }
+
+    # 2. Check for non-hourly published salary (monthly/annual/weekly)
+    _, fallback_txt = parse_salary(t)
+    if not fallback_txt:
+        # Also catch annual/monthly ranges even if below 7 €/h or without 175h assumptions
+        m_any = _PAT_PAIR.search(t[:4000]) or _PAT_M.search(t) or _PAT_A.search(t)
+        if m_any:
+            fallback_txt = m_any.group(0).strip()
+        else:
+            m_rng = re.search(_NUM + r"\s*€\s*(?:a|hasta|[-–])\s*" + _NUM + r"\s*€", t[:6000], re.I)
+            if m_rng:
+                ctx = t[max(0, m_rng.start() - 120):m_rng.end() + 120].lower()
+                if any(k in ctx for k in ("mensual", "al mes", "/mes", "anual", "año", "ano", "retribuci")) or _num(m_rng.group(1)) >= 800:
+                    fallback_txt = m_rng.group(0).strip()
+
+    if not fallback_txt:
+        return {
+            "hourly": None,
+            "salary_text": "",
+            "salary_kind": "unknown",
+            "gross_status": "unknown",
+            "salary_basis": "no_salary_published",
+        }
+
+    # Check if explicit weekly hours (+ pays for monthly) exist to compute calculated_verified
+    hm = _EXPLICIT_WEEKLY_HOURS_RE.search(t[:6000])
+    weekly_hours = _num(hm.group(1), dot_decimal=True) if hm else None
+    pm_pays = _EXPLICIT_PAYS_RE.search(t[:6000])
+    pays = int(pm_pays.group(1)) if pm_pays else None
+
+    ctx_gs = detect_gross_status(fallback_txt)
+    if ctx_gs == "unknown":
+        idx = t.find(fallback_txt)
+        if idx >= 0:
+            ctx_gs = detect_gross_status(t[max(0, idx - 60):idx + len(fallback_txt) + 60])
+    if ctx_gs == "unknown":
+        ctx_gs = "unspecified"
+
+    ma = _PAT_A.search(t)
+    mm = _PAT_M.search(t)
+    if ma and weekly_hours and 10 <= weekly_hours <= 45:
+        amount = _num(ma.group(1))
+        calc = amount / (weekly_hours * 52.0)
+        if MIN_HOURLY <= calc <= MAX_HOURLY and ctx_gs != "net":
+            return {
+                "hourly": round(calc, 2),
+                "salary_text": fallback_txt,
+                "salary_kind": "calculated_verified",
+                "gross_status": ctx_gs,
+                "salary_basis": f"annual_lower_bound/{weekly_hours:g}h/52w",
+            }
+    if mm and weekly_hours and 10 <= weekly_hours <= 45 and pays and 10 <= pays <= 16:
+        amount = _num(mm.group(1))
+        calc = (amount * pays) / (weekly_hours * 52.0)
+        if MIN_HOURLY <= calc <= MAX_HOURLY and ctx_gs != "net":
+            return {
+                "hourly": round(calc, 2),
+                "salary_text": fallback_txt,
+                "salary_kind": "calculated_verified",
+                "gross_status": ctx_gs,
+                "salary_basis": f"monthly_lower_bound*{pays}p/{weekly_hours:g}h/52w",
+            }
+
+    return {
+        "hourly": None,
+        "salary_text": fallback_txt,
+        "salary_kind": "estimated",
+        "gross_status": ctx_gs,
+        "salary_basis": "published_non_hourly_missing_hours_or_pays",
+    }
 
 
 # --- Alojamiento / comida ------------------------------------------------
@@ -306,6 +438,23 @@ def is_ett(company: str) -> bool:
     return any(k in c for k in _ETTS)
 
 
+def classify_hiring_channel(source: str, company: str = "", direct: bool | None = None) -> str:
+    """Classify 4-way hiring channel: direct | ett | intermediary | unknown."""
+    src = (source or "").lower().strip()
+    comp = (company or "").strip()
+    if src in {"mercadona", "lidl", "amazon", "dia", "correos"}:
+        return "direct"
+    if src in {"jobandtalent", "randstad", "mashumanos"} or (comp and is_ett(comp)):
+        return "ett"
+    if src == "jobeka":
+        return "intermediary"
+    if src == "feinaactiva":
+        return "direct" if comp else "unknown"
+    if direct is True:
+        return "direct"
+    return "unknown"
+
+
 # --- Clústeres de títulos (para medianas) + convenio fallback ---------------
 
 # ponytail: ~25 roles normalizados; añadir otro solo si una oferta limpia cae en None
@@ -363,41 +512,118 @@ def title_cluster(title: str) -> str | None:
     return None
 
 
-# --- Coste vivienda por ciudad (habitación €/mes aprox. — EDITAR A GUSTO) --
+# --- Supuestos orientativos de habitación (€/mes) -------------------------
+# Sin fuente externa observada: supuestos orientativos internos (enero 2026).
 
-CITY_RENT = {
-    "madrid": 550, "barcelona": 500, "palma": 520, "ibiza": 700,
-    "las palmas": 400, "tenerife": 380, "santa cruz de tenerife": 380,
-    "valencia": 420, "sevilla": 330, "malaga": 430, "málaga": 430,
-    "murcia": 280, "zaragoza": 320, "bilbao": 460, "a coruña": 300,
-    "coruna": 300, "la coruña": 300, "valladolid": 280, "alicante": 350,
-    "guadalajara": 320, "toledo": 310, "girona": 400, "gerona": 400,
-    "cadiz": 300, "cádiz": 300, "santander": 340, "oviedo": 290,
-    "pamplona": 350, "logrono": 300, "logroño": 300, "huesca": 280,
-    "lleida": 300, "lérida": 300, "tarragona": 330, "castellon": 280,
-    "castellón": 280, "almeria": 290, "almería": 290, "huelva": 270,
-    "badajoz": 250, "caceres": 250, "cáceres": 250, "salamanca": 300,
-    "burgos": 300, "leon": 280, "león": 280, "vitoria": 380,
-    "san sebastian": 500, "san sebastián": 500, "menorca": 450,
-    "mahon": 450, "maó": 450, "eivissa": 700,
-    "getafe": 480, "coslada": 480, "san fernando de henares": 480,
-    "alcala de henares": 450, "alcalá de henares": 450,
-    "el prat de llobregat": 480, "montcada i reixac": 460,
-    "rubi": 450, "rubí": 450, "sabadell": 450, "terrassa": 450,
-    "martorell": 420, "picassent": 360,
+RENT_METADATA = {
+    "basis": "orientative_assumption",
+    "updated_at": "2026-01",
+    "external_source_url": None,
+    "note": "Supuestos orientativos internos de habitación compartida (enero 2026); no son precios observados de un portal ni estadística oficial.",
 }
+
+MUNICIPAL_RENT = {
+    "madrid": 550, "barcelona": 500, "valencia": 420, "sevilla": 330,
+    "zaragoza": 320, "malaga": 430, "murcia": 280, "bilbao": 460,
+    "palma": 520, "palma de mallorca": 520, "las palmas de gran canaria": 400,
+    "santa cruz de tenerife": 380, "san sebastian": 500, "donostia": 500,
+    "vitoria": 380, "vitoria-gasteiz": 380, "a coruna": 300, "la coruna": 300,
+    "santiago de compostela": 300, "vigo": 320, "alicante": 350, "alacant": 350,
+    "valladolid": 280, "cordoba": 290, "granada": 310, "girona": 400,
+    "tarragona": 330, "lleida": 300, "castellon de la plana": 280, "castellon": 280,
+    "almeria": 290, "cadiz": 300, "huelva": 270, "santander": 340,
+    "oviedo": 290, "gijon": 300, "pamplona": 350, "logrono": 300,
+    "huesca": 280, "badajoz": 250, "caceres": 250, "salamanca": 300,
+    "burgos": 300, "leon": 280, "toledo": 310, "guadalajara": 320,
+    "ibiza": 700, "eivissa": 700, "mahon": 450, "mao": 450,
+    "badalona": 460, "elche": 300, "cartagena": 270,
+    "jerez de la frontera": 280, "jerez": 280, "marbella": 480, "reus": 310,
+}
+
+METRO_RENT = {
+    "getafe": 480, "coslada": 480, "san fernando de henares": 480,
+    "san sebastian de los reyes": 480, "alcala de henares": 450,
+    "alcobendas": 490, "las rozas de madrid": 500, "las rozas": 500,
+    "mostoles": 460, "leganes": 470, "fuenlabrada": 450,
+    "valdemoro": 430, "pinto": 430, "arganda del rey": 420,
+    "el prat de llobregat": 480, "montcada i reixac": 460, "rubi": 450,
+    "sabadell": 450, "terrassa": 450, "martorell": 420,
+    "cornella de llobregat": 470, "viladecans": 460, "granollers": 430,
+    "mataro": 430, "mollet del valles": 430, "barakaldo": 420,
+    "basauri": 410, "algorta": 450, "picassent": 360,
+    "paterna": 380, "almussafes": 350, "riba-roja de turia": 360,
+}
+
+PROVINCE_RENT = {
+    "madrid": 550, "barcelona": 500, "valencia": 420, "sevilla": 330,
+    "zaragoza": 320, "malaga": 430, "murcia": 280, "vizcaya": 460,
+    "bizkaia": 460, "gipuzkoa": 500, "guipuzcoa": 500, "alava": 380,
+    "araba": 380, "islas baleares": 520, "illes balears": 520,
+    "baleares": 520, "las palmas": 400, "santa cruz de tenerife": 380,
+    "tenerife": 380, "a coruna": 300, "la coruna": 300, "pontevedra": 310,
+    "lugo": 260, "ourense": 260, "alicante": 350, "alacant": 350,
+    "castellon": 280, "girona": 400, "gerona": 400, "tarragona": 330,
+    "lleida": 300, "lerida": 300, "cordoba": 290, "granada": 310,
+    "cadiz": 300, "almeria": 290, "huelva": 270, "jaen": 250,
+    "valladolid": 280, "burgos": 300, "leon": 280, "salamanca": 300,
+    "palencia": 260, "segovia": 290, "avila": 260, "soria": 260,
+    "zamora": 250, "toledo": 310, "guadalajara": 320, "albacete": 270,
+    "ciudad real": 260, "cuenca": 260, "badajoz": 250, "caceres": 250,
+    "navarra": 350, "la rioja": 300, "cantabria": 340, "asturias": 290,
+    "huesca": 280, "teruel": 260, "menorca": 450, "ibiza": 700,
+}
+
+CITY_RENT = {**PROVINCE_RENT, **METRO_RENT, **MUNICIPAL_RENT}
 DEFAULT_RENT = 350
 
 
+def _norm_geo_tokens(raw: str) -> list[str]:
+    """Normalize a city or province string into clean exact-match candidate tokens."""
+    s = _fold_ascii(raw or "")
+    if not s:
+        return []
+    s = re.sub(r"^\d{5}\s+", "", s).strip()
+    s = re.sub(r"^(?:province of|provincia de)\s+", "", s).strip()
+    # Split bilingual / parenthetical variants like "Alacant/Alicante" or "Alicante (Alacant)"
+    parts = re.split(r"[/()]+", s)
+    tokens: list[str] = []
+    for p in [s, *parts]:
+        tok = re.sub(r"\s+", " ", p).strip(" ,.-")
+        if tok and tok not in tokens:
+            tokens.append(tok)
+    return tokens
+
+
+def rent_info(city: str, province: str = "") -> dict:
+    """Resolve orientative rent by exact normalized (municipality, province) without ambiguous substring collisions."""
+    city_toks = _norm_geo_tokens(city)
+    prov_toks = _norm_geo_tokens(province)
+
+    # Disambiguate known homonym/community traps before lookup
+    if "castello" in city_toks and any("valencia" in pt for pt in prov_toks):
+        return {"rent": PROVINCE_RENT["valencia"], "scope": "province", "matched_key": "valencia", "is_municipal_eligible": False}
+    if "onda" in city_toks:
+        return {"rent": PROVINCE_RENT["castellon"], "scope": "province", "matched_key": "castellon", "is_municipal_eligible": False}
+
+    for tok in city_toks:
+        if tok in MUNICIPAL_RENT:
+            return {"rent": MUNICIPAL_RENT[tok], "scope": "municipality", "matched_key": tok, "is_municipal_eligible": True}
+    for tok in city_toks:
+        if tok in METRO_RENT:
+            return {"rent": METRO_RENT[tok], "scope": "metro", "matched_key": tok, "is_municipal_eligible": True}
+    for tok in prov_toks or city_toks:
+        if tok in PROVINCE_RENT:
+            return {"rent": PROVINCE_RENT[tok], "scope": "province", "matched_key": tok, "is_municipal_eligible": False}
+    if prov_toks:
+        for tok in city_toks:
+            if tok in PROVINCE_RENT:
+                return {"rent": PROVINCE_RENT[tok], "scope": "province", "matched_key": tok, "is_municipal_eligible": False}
+
+    return {"rent": DEFAULT_RENT, "scope": "generic_fallback", "matched_key": "", "is_municipal_eligible": False}
+
+
 def rent_of(city: str, province: str = "") -> int:
-    for candidate in (city, province):
-        c = (candidate or "").lower().strip()
-        if not c:
-            continue
-        for k, v in CITY_RENT.items():
-            if k in c or (len(c) >= 3 and c in k):
-                return v
-    return DEFAULT_RENT
+    return rent_info(city, province)["rent"]
 
 
 _SPANISH_CITY_ALIASES: dict[str, str] = {

@@ -13,6 +13,10 @@ class Job:
     sector: str = ""     # hosteleria | logistica | industria | artes_graficas | comercio | temporada | otros
     salary_text: str = ""
     hourly: float | None = None   # €/h normalizado (None si desconocido)
+    salary_kind: str = ""         # published_hourly | calculated_verified | estimated | unknown
+    gross_status: str = ""        # confirmed_gross | unspecified | net | unknown
+    salary_basis: str = ""        # trazabilidad del cálculo o motivo de exclusión
+    hiring_channel: str = ""      # direct | ett | intermediary | unknown
     housing: bool = False         # alojamiento incluido
     food: bool = False            # comida incluida
     direct: bool = False          # True = aplica directo al empleador (sin ETT)

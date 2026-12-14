@@ -4,7 +4,7 @@ from urllib.parse import urljoin
 
 from .. import httpclient as hc, register, report, source_debug
 from ..models import Job
-from ..normalize import classify_text, parse_salary, sector_of
+from ..normalize import classify_hiring_channel, classify_text, detect_gross_status, parse_salary_strict, sector_of
 
 NAME = "mercadona"
 BASE = "https://mercadona.avature.net"
@@ -106,30 +106,29 @@ def _detail(url: str) -> dict:
             city = first_muni
     # salario: busca Retribución mensual ... X€ a Y€ (avature tiene 40h,20h,15h)
     text = hc.strip_tags(html)
-    # salary via parse_salary on whole text (fallback handle mensual)
-    # Pero Mercadona lista 3 rangos; cogemos el primero (40h) que suele ser el mayor y más representativo
-    # Estrategia: busca todos los rangos "X.XXX€ a Y.YYY€" y coge el primero con mensual cerca
-    # Usamos parse_salary que ya prioriza mensual si encuentra mensual cerca
-    hourly, salary_text = parse_salary(text)
-    # Si no encontró, busca manualmente el primer rango mensual
-    if not hourly:
+    parsed = parse_salary_strict(text)
+    hourly = parsed["hourly"]
+    salary_text = parsed["salary_text"]
+    salary_kind = parsed["salary_kind"]
+    gross_status = parsed["gross_status"]
+    salary_basis = parsed["salary_basis"]
+    if not salary_text:
         m = re.search(r'(\d{1,3}(?:\.\d{3})+)\s*€\s*a\s*(\d{1,3}(?:\.\d{3})+)\s*€', text)
         if m:
-            # context 200 chars before for "mensual"
-            ctx = text[max(0, m.start()-200): m.end()+200]
+            ctx = text[max(0, m.start() - 200): m.end() + 200]
             if "mensual" in ctx.lower() or "Retribución" in ctx:
-                from ..normalize import MAX_HOURLY, MIN_HOURLY, _num
-                lo = _num(m.group(1))
-                hi = _num(m.group(2))
-                v = ((lo + hi) / 2) / 175
-                if MIN_HOURLY <= v <= MAX_HOURLY:
-                    hourly = v
-                    salary_text = m.group(0).strip()
+                salary_text = m.group(0).strip()
+                salary_kind = "estimated"
+                gross_status = detect_gross_status(ctx)
+                if gross_status == "unknown":
+                    gross_status = "unspecified"
+                salary_basis = "published_monthly_unverified_hours"
     sector = sector_of(title, text)
     housing, food = classify_text(text)
     return {"title": title, "province": province.title()[:40], "city": city.title()[:40],
-            "hourly": hourly, "salary_text": salary_text, "text": text, "sector": sector,
-            "housing": housing, "food": food}
+            "hourly": hourly, "salary_text": salary_text, "salary_kind": salary_kind,
+            "gross_status": gross_status, "salary_basis": salary_basis,
+            "text": text, "sector": sector, "housing": housing, "food": food}
 
 
 @register("mercadona")
@@ -160,7 +159,8 @@ def run(con, *, pages: int = 25, detail_budget: int = 150, budget: int | None = 
     for url, title_hint in listing.items():
         # title_hint may be empty, detail will refine
         jobs.append(Job(source=NAME, url=url, title=title_hint, company="Mercadona",
-                        city="", province="", sector=sector_of(title_hint), direct=True))
+                        city="", province="", sector=sector_of(title_hint), direct=True,
+                        hiring_channel=classify_hiring_channel(NAME, "Mercadona", True)))
     from ..db import known_ids
     seen = known_ids(con, {j.id for j in jobs})
     fresh = [j for j in jobs if j.id not in seen]
@@ -194,6 +194,10 @@ def run(con, *, pages: int = 25, detail_budget: int = 150, budget: int | None = 
         j.province = d["province"] or j.province or j.city
         j.hourly = d["hourly"]
         j.salary_text = d["salary_text"] or ""
+        j.salary_kind = d["salary_kind"]
+        j.gross_status = d["gross_status"]
+        j.salary_basis = d["salary_basis"]
+        j.hiring_channel = classify_hiring_channel(NAME, j.company, True)
         j.sector = d["sector"] or j.sector
         j.housing, j.food = d["housing"], d["food"]
         j.text = txt[:1500]
