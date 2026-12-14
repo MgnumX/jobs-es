@@ -1,0 +1,283 @@
+{
+  "generated_at": "2026-12-14T09:24:13.252623+00:00",
+  "git_sha": "b0b6b2a",
+  "active_window_days": 14,
+  "sources": {
+    "registered": [
+      "amazon",
+      "correos",
+      "dia",
+      "feinaactiva",
+      "jobandtalent",
+      "jobeka",
+      "lidl",
+      "mashumanos",
+      "mercadona",
+      "randstad"
+    ],
+    "executed": [
+      "amazon",
+      "correos",
+      "dia",
+      "jobandtalent",
+      "jobeka",
+      "lidl",
+      "mercadona",
+      "randstad"
+    ],
+    "with_last_run_results": [
+      "amazon",
+      "correos",
+      "dia",
+      "jobandtalent",
+      "jobeka",
+      "lidl",
+      "mercadona"
+    ],
+    "in_active_db": {
+      "amazon": 113,
+      "dia": 12,
+      "jobandtalent": 385,
+      "jobeka": 414,
+      "lidl": 27,
+      "mercadona": 69
+    }
+  },
+  "reconciliation": {
+    "n_active": 1020,
+    "by_salary_kind": {
+      "estimated": 948,
+      "published_hourly": 51,
+      "unknown": 21
+    },
+    "by_gross_status": {
+      "confirmed_gross": 35,
+      "unknown": 574,
+      "unspecified": 411
+    },
+    "by_hiring_channel": {
+      "direct": 221,
+      "ett": 385,
+      "intermediary": 414
+    },
+    "by_sector": {
+      "comercio": 70,
+      "industria": 2,
+      "logistica": 922,
+      "otros": 26
+    },
+    "by_rent_scope": {
+      "generic_fallback": 433,
+      "metro": 138,
+      "municipality": 260,
+      "province": 189
+    }
+  },
+  "verified_hourly_summary": {
+    "n_verified_non_net": 51,
+    "coverage_pct": 5.0,
+    "confirmed_gross": {
+      "n": 0,
+      "median": null,
+      "min": null,
+      "max": null
+    },
+    "unspecified_gross": {
+      "n": 51,
+      "median": 9.94,
+      "min": 9.5,
+      "max": 13.87
+    },
+    "net_excluded_count": 0
+  },
+  "by_source": {
+    "amazon": {
+      "n_active": 113,
+      "n_verified_hourly": 0,
+      "coverage_pct": 0.0,
+      "confirmed_gross": {
+        "n": 0,
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "unspecified_gross": {
+        "n": 0,
+        "median": null,
+        "min": null,
+        "max": null
+      }
+    },
+    "dia": {
+      "n_active": 12,
+      "n_verified_hourly": 0,
+      "coverage_pct": 0.0,
+      "confirmed_gross": {
+        "n": 0,
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "unspecified_gross": {
+        "n": 0,
+        "median": null,
+        "min": null,
+        "max": null
+      }
+    },
+    "jobandtalent": {
+      "n_active": 385,
+      "n_verified_hourly": 51,
+      "coverage_pct": 13.2,
+      "confirmed_gross": {
+        "n": 0,
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "unspecified_gross": {
+        "n": 51,
+        "median": 9.94,
+        "min": 9.5,
+        "max": 13.87
+      }
+    },
+    "jobeka": {
+      "n_active": 414,
+      "n_verified_hourly": 0,
+      "coverage_pct": 0.0,
+      "confirmed_gross": {
+        "n": 0,
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "unspecified_gross": {
+        "n": 0,
+        "median": null,
+        "min": null,
+        "max": null
+      }
+    },
+    "lidl": {
+      "n_active": 27,
+      "n_verified_hourly": 0,
+      "coverage_pct": 0.0,
+      "confirmed_gross": {
+        "n": 0,
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "unspecified_gross": {
+        "n": 0,
+        "median": null,
+        "min": null,
+        "max": null
+      }
+    },
+    "mercadona": {
+      "n_active": 69,
+      "n_verified_hourly": 0,
+      "coverage_pct": 0.0,
+      "confirmed_gross": {
+        "n": 0,
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "unspecified_gross": {
+        "n": 0,
+        "median": null,
+        "min": null,
+        "max": null
+      }
+    }
+  },
+  "by_hiring_channel": {
+    "direct": {
+      "n_active": 221,
+      "n_verified_hourly": 0,
+      "coverage_pct": 0.0,
+      "confirmed_gross": {
+        "n": 0,
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "unspecified_gross": {
+        "n": 0,
+        "median": null,
+        "min": null,
+        "max": null
+      }
+    },
+    "ett": {
+      "n_active": 385,
+      "n_verified_hourly": 51,
+      "coverage_pct": 13.2,
+      "confirmed_gross": {
+        "n": 0,
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "unspecified_gross": {
+        "n": 51,
+        "median": 9.94,
+        "min": 9.5,
+        "max": 13.87
+      }
+    },
+    "intermediary": {
+      "n_active": 414,
+      "n_verified_hourly": 0,
+      "coverage_pct": 0.0,
+      "confirmed_gross": {
+        "n": 0,
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "unspecified_gross": {
+        "n": 0,
+        "median": null,
+        "min": null,
+        "max": null
+      }
+    }
+  },
+  "municipal_rent_rankings_n5": [
+    {
+      "city": "Madrid",
+      "rent_scope": "municipality",
+      "orientative_rent_eur": 550,
+      "n_verified": 5,
+      "confirmed_gross": {
+        "n": 0,
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "unspecified_gross": {
+        "n": 5,
+        "median": 9.64,
+        "min": 9.5,
+        "max": 10.28
+      },
+      "median_ratio_all_verified_non_net": 3.07
+    }
+  ],
+  "rent_metadata": {
+    "basis": "orientative_assumption",
+    "updated_at": "2026-01",
+    "external_source_url": null,
+    "note": "Supuestos orientativos internos de habitación compartida (enero 2026); no son precios observados de un portal ni estadística oficial."
+  },
+  "caveats": [
+    "Cobertura salarial desigual por fuente; no extrapolar como media del mercado laboral español.",
+    "Las diferencias entre canales (directa vs ETT vs intermediario) son descriptivas, no causales.",
+    "Los importes 'unspecified' no confirman literalmente si son brutos o netos.",
+    "Los alquileres son supuestos orientativos internos (enero 2026); fallbacks provinciales y genéricos excluidos del ranking municipal."
+  ]
+}
