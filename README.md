@@ -53,10 +53,11 @@ pages = 12
 
 ## Architecture & Sources
 
-- **10 registered sources:** `amazon`, `correos`, `dia`, `feinaactiva` (SOC Catalunya official XML), `jobandtalent`, `jobeka`, `lidl`, `mashumanos`, `mercadona`, `randstad`.
-- **SQLite persistence (`src/jobs_es/db.py`):** Tracks `first_seen`, `last_seen`, `active` window, deduplication keys, and historical JobandTalent offers.
-- **Strict pay normalization (`src/jobs_es/normalize.py`):** Distinguishes verified gross `€/h`, unverified monthly gross (shown separately), and convenience estimates.
-- **Standalone HTML output (`src/jobs_es/html.py`):** Generates a single self-contained `jobs_es.html` with instant client-side filtering and dark glassmorphism UI.
+- **10 registered sources:** `amazon`, `correos`, `dia`, `feinaactiva` (SOC Catalunya official XML, opt-in), `jobandtalent`, `jobeka`, `lidl`, `mashumanos` (opt-in), `mercadona`, `randstad`. Daily CI executes the 8 default sources and distinguishes registered, executed, last-run-with-results, and active-DB sources (14-day active window).
+- **SQLite persistence (`src/jobs_es/db.py`):** Tracks `first_seen`, `last_seen`, 14-day `active` window, 4-way `salary_kind` / `gross_status` / `hiring_channel`, and historical JobandTalent offers with zero overlap.
+- **Strict pay & rent normalization (`src/jobs_es/normalize.py`):** Separates `published_hourly`, `calculated_verified`, `estimated`, and `unknown` independently of `confirmed_gross` / `unspecified` / `net`. Room-rent references are **internal orientative assumptions (Jan 2026)** with no external live feed; provincial and generic fallbacks are excluded from municipal rankings.
+- **Reproducible analytics (`src/jobs_es/analytics.py`):** Exports strictly reconciled `data/analysis_snapshot.json` and `assets/salary-snapshot.svg`.
+- **Standalone HTML output (`src/jobs_es/html.py`):** Generates a single self-contained `jobs_es.html` with instant client-side filtering and Slate & Brass editorial ledger UI.
 
 ## Security Audit
 
@@ -68,4 +69,4 @@ Audited with the official Cloudflare `security-audit` skill (`cloudflare/securit
 uv run pytest -v
 ```
 
-All 110 tests run offline against local fixtures with zero live network calls.
+All 118 tests run offline against local fixtures with zero live network calls.
