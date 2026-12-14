@@ -26,157 +26,249 @@ def safe_http_url(url: str | None) -> str:
 
 _CSS = """
 /* =========================================================
-   ESTETICAMAXXING - GLASSMORPHISM PREMIUM OFFLINE
-   Dark base #0B1F14 - blur solo en fijas, cards fake glass
+   IBERIAN EDITORIAL LEDGER · SLATE & BRASS
    ========================================================= */
 :root {
-  --bg-deep: #04100c;
-  --bg-main: #071510;
-  --bg-soft: #0b1f14;
-  --ink: #eafff8;
-  --muted: rgba(234, 255, 248, 0.68);
-  --faint: rgba(234, 255, 248, 0.40);
-  --line: rgba(255, 255, 255, 0.12);
-  --line-strong: rgba(255, 255, 255, 0.18);
-  --glass: rgba(255, 255, 255, 0.075);
-  --glass-2: rgba(255, 255, 255, 0.045);
-  --glass-dark: rgba(6, 17, 13, 0.58);
-  --aqua: #2ee6c8;
-  --lime: #99f26d;
-  --gold: #ffd166;
-  --blue: #67b7ff;
-  --violet: #b79cff;
-  --pink: #ff7a90;
-  --radius-lg: 22px;
-  --radius-md: 18px;
-  --radius-sm: 14px;
-  --shadow-md: 0 12px 34px rgba(0, 0, 0, 0.22);
-  --shadow-lg: 0 24px 80px rgba(0, 0, 0, 0.38);
-  --glow-aqua: rgba(46, 230, 200, 0.12);
-  --glow-blue: rgba(103, 183, 255, 0.10);
-  --glow-violet: rgba(183, 156, 255, 0.10);
+  --canvas: #0E1318;
+  --surface: #141B22;
+  --surface-raised: #1B242D;
+  --ink: #F2EFE9;
+  --muted: #93A0AE;
+  --faint: #677483;
+  --brass: #D4AF6A;
+  --brass-soft: rgba(212, 175, 106, 0.14);
+  --jade: #47B881;
+  --jade-soft: rgba(71, 184, 129, 0.14);
+  --crimson: #E06C75;
+  --crimson-soft: rgba(224, 108, 117, 0.14);
+  --sky: #7BAAD8;
+  --sky-soft: rgba(123, 170, 216, 0.12);
+  --line: rgba(242, 239, 233, 0.10);
+  --line-strong: rgba(242, 239, 233, 0.18);
+  --radius-md: 12px;
+  --radius-sm: 8px;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{
   margin:0;color:var(--ink);
-  font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  font:15px/1.5 'Plus Jakarta Sans',ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
   background:
-    radial-gradient(1100px 700px at 12% 8%, rgba(46, 230, 200, 0.20), transparent 56%),
-    radial-gradient(900px 650px at 88% 16%, rgba(103, 183, 255, 0.16), transparent 58%),
-    radial-gradient(900px 700px at 74% 92%, rgba(183, 156, 255, 0.14), transparent 55%),
-    radial-gradient(700px 500px at 28% 82%, rgba(153, 242, 109, 0.10), transparent 60%),
-    linear-gradient(180deg, var(--bg-deep), var(--bg-main) 40%, var(--bg-soft) 100%);
-  background-attachment:fixed; min-height:100vh;
+    radial-gradient(960px 420px at 18% 0%, rgba(212, 175, 106, 0.08), transparent 65%),
+    radial-gradient(760px 380px at 88% 4%, rgba(71, 184, 129, 0.06), transparent 65%),
+    var(--canvas);
+  min-height:100vh;
 }
-body::before{
-  content:""; position:fixed; inset:0; z-index:-2; pointer-events:none;
-  background:
-    radial-gradient(900px 600px at 70% 20%, var(--glow-aqua), transparent 60%),
-    radial-gradient(700px 500px at 20% 70%, var(--glow-blue), transparent 60%),
-    radial-gradient(800px 600px at 85% 75%, var(--glow-violet), transparent 62%);
-  animation: estetica-aurora 24s ease-in-out infinite alternate; opacity:0.95;
+::selection{background:rgba(212,175,106,0.28);color:var(--ink)}
+a{color:var(--ink);text-decoration:none;transition:color 0.15s ease}
+a:hover{color:var(--brass)}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.shell{max-width:1160px;margin:0 auto;padding:0 24px}
+
+/* Masthead */
+.masthead{padding:34px 0 22px;border-bottom:1px solid var(--line)}
+.masthead-grid{display:flex;justify-content:space-between;align-items:flex-end;gap:28px;flex-wrap:wrap}
+.masthead-copy{flex:1 1 480px;min-width:0}
+.masthead h1{
+  margin:0;
+  font-family:'Instrument Serif',Georgia,"Times New Roman",serif;
+  font-size:clamp(2.35rem,4.5vw,3.5rem);
+  font-weight:400;line-height:1.02;letter-spacing:-0.02em;color:var(--ink);
 }
-@keyframes estetica-aurora{from{transform:translate3d(-1.5%,-1%,0) scale(1)}to{transform:translate3d(1.5%,1%,0) scale(1.03)}}
-body::after{
-  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:0.14; mix-blend-mode:soft-light;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
-  background-size:180px 180px;
+.masthead .sub{margin:8px 0 0;color:var(--muted);font-size:15px;max-width:64ch}
+#status{
+  margin-top:14px;display:inline-flex;align-items:center;gap:8px;
+  padding:5px 12px;border-radius:999px;
+  background:var(--surface);border:1px solid var(--line);
+  font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;
 }
-::selection{background:rgba(46,230,200,0.28);color:white}
-/* glass solo en fijas: status, filtros */
-#status,.status,#bar,.filters,.toolbar,header.glass,.glass{
-  background: linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.05)), linear-gradient(180deg, rgba(7,21,16,0.52), rgba(7,21,16,0.42));
-  border:1px solid var(--line); border-radius:var(--radius-md);
-  -webkit-backdrop-filter:blur(18px) saturate(155%); backdrop-filter:blur(18px) saturate(155%);
-  box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255,255,255,0.08);
+.kpis{display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap;padding:12px 18px;border-radius:var(--radius-md);background:var(--surface);border:1px solid var(--line)}
+.kpi{display:flex;flex-direction:column;gap:2px}
+.kpi-val{font-size:22px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi-val.accent{color:var(--brass)}
+.kpi-lbl{font-size:12px;color:var(--muted)}
+
+/* Sticky Control Dock */
+#bar{
+  position:sticky;top:12px;z-index:60;
+  margin:20px auto 0;padding:14px 16px;
+  background:rgba(20, 27, 34, 0.92);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border:1px solid var(--line-strong);border-radius:var(--radius-md);
+  box-shadow:0 16px 40px rgba(0,0,0,0.34);
+  display:flex;flex-direction:column;gap:12px;
 }
-#status,.status{position:sticky;top:12px;z-index:70;margin:14px auto 0;max-width:1440px;padding:12px 16px;font-size:13px;color:var(--muted);letter-spacing:0.15px}
-#bar{position:sticky;top:72px;z-index:60;margin:12px auto 0;max-width:1440px;padding:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-main,.container,#app,.wrap{position:relative;z-index:1;max-width:1440px;margin:0 auto;padding:16px}
-#list,.jobs,.cards,.results{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;margin-top:16px}
-.count{font-size:12px;color:var(--muted);margin:10px 0}
-/* cards fake glass sin backdrop-filter masivo - ponytail: 1400 cards sin blur */
-.card,.glass-card,.job-card,article.job,.offer{
-  position:relative; overflow:hidden; border-radius:var(--radius-lg);
-  border:1px solid rgba(255,255,255,0.10);
-  background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.035)), linear-gradient(180deg, rgba(6,17,13,0.64), rgba(6,17,13,0.55));
-  box-shadow:0 10px 26px rgba(0,0,0,0.16);
-  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
-  padding:16px; min-height:120px;
+.bar-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar-row-secondary{padding-top:10px;border-top:1px solid var(--line);justify-content:space-between}
+.field-pay{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);white-space:nowrap}
+input,select{
+  background:var(--canvas);border:1px solid var(--line-strong);border-radius:var(--radius-sm);
+  padding:8px 11px;font:inherit;font-size:13.5px;color:var(--ink);
+  transition:border-color 0.15s ease;
 }
-.card::before,.glass-card::before{content:"";position:absolute;inset:0 0 auto 0;height:1px;background:linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);opacity:0.55;pointer-events:none}
-.card:hover,.glass-card:hover{transform:translateY(-2px);border-color:rgba(46,230,200,0.28);box-shadow:0 18px 50px rgba(0,0,0,0.30), 0 0 0 1px rgba(46,230,200,0.08), 0 0 44px rgba(46,230,200,0.08)}
-.card::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 0.18s ease;background:radial-gradient(280px 120px at 20% 0%, rgba(46,230,200,0.09), transparent 62%), radial-gradient(280px 120px at 85% 100%, rgba(103,183,255,0.06), transparent 60%)}
-.card:hover::after{opacity:1}
-.card b{font-size:15px}.meta{font-size:12px;color:var(--muted);margin-top:3px}
-.sal{white-space:nowrap;font-weight:900;color:#f4fff9;font-size:13px;text-align:right;letter-spacing:0.2px;text-shadow:0 0 28px rgba(46,230,200,0.12)}
-.score{font-size:11px;color:var(--gold);display:block}
-.tag,.badge,.b{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,0.14);background:linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.05));color:var(--ink);font-size:11px;font-weight:800;letter-spacing:0.25px;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,0.08)}
-.badge.new,.b.new{background:linear-gradient(180deg, #5df2d7, #19c8a9);color:#04221b;border-color:rgba(255,255,255,0.30);box-shadow:0 0 24px rgba(46,230,200,0.18)}
-.tag.warn,.badge.urgent{background:rgba(255,122,144,0.12);border-color:rgba(255,122,144,0.22);color:#ffe4e9}
-.tag.blue{background:rgba(103,183,255,0.12);border-color:rgba(103,183,255,0.22);color:#e5f1ff}
-a{color:var(--aqua);text-decoration:none;transition:color 0.15s ease, text-shadow 0.15s ease}a:hover{color:#7df7e1;text-shadow:0 0 22px rgba(46,230,200,0.22)}
-.empty{padding:30px;text-align:center;color:var(--muted)}
-select{color-scheme:dark}
-select option,select optgroup{color:#eafff8 !important;background:#0b1f14 !important}
-select option:checked,select option:hover{background:#14342b !important;color:#eafff8 !important}
-input,select{background:linear-gradient(180deg, rgba(255,255,255,0.09), rgba(255,255,255,0.05));border:1px solid rgba(255,255,255,0.14);border-radius:14px;padding:10px 12px;font:inherit;color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,0.06)}
-input:focus-visible,select:focus-visible{border-color:rgba(46,230,200,0.58);box-shadow:0 0 0 4px rgba(46,230,200,0.10), inset 0 1px 0 rgba(255,255,255,0.06)}
-.chip{cursor:pointer;border-radius:999px;padding:4px 10px;font-size:12px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06)}
-.chip.on{background:rgba(46,230,200,0.14);border-color:rgba(46,230,200,0.30);color:var(--aqua)}
-@media (max-width:1000px){#bar{top:64px}#list{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}}
-@media (max-width:720px){body{background-attachment:scroll}#status{top:8px;font-size:12px}#bar{top:58px;padding:10px}#list{grid-template-columns:1fr;gap:12px}.card{padding:14px}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
-/* titular neogotico centrado - fix obs truncado */
-header{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px 20px 18px}
-header h1{font-family:'Cinzel','UnifrakturCook','Old English Text MT',Georgia,serif;text-align:center;font-size:32px;font-weight:900;letter-spacing:0.16em;text-transform:uppercase;text-shadow:0 2px 0 #000, 0 0 22px rgba(46,230,200,0.35), 0 0 42px rgba(183,156,255,0.18);margin:0 auto;line-height:1.1;max-width:100%;overflow:visible;white-space:nowrap}
-header .sub{text-align:center;margin:8px auto 0;max-width:820px}
-@media(max-width:720px){header h1{font-size:22px;letter-spacing:0.10em;white-space:normal}}
-#monthlySection{margin:34px 0 20px}
-#monthlySection h2{font-size:21px;margin:0 0 4px}
-#monthlySection .note{color:var(--muted);font-size:13px;margin:0 0 8px}
-#monthlyList{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
-#monthlyList .sal{white-space:normal;text-align:left;overflow-wrap:anywhere}
-@media(max-width:720px){#monthlyList{grid-template-columns:1fr;gap:12px}}
-#jobandtalentHistory{margin:30px 0}
-#jobandtalentHistory summary{cursor:pointer;font-size:18px;font-weight:800}
-#jobandtalentHistory ul{list-style:none;margin:12px 0;padding:0}
-#jobandtalentHistory li{border-top:1px solid var(--line);padding:10px 4px}
-#jobandtalentHistory li .meta{display:block}
+#q{flex:1 1 220px;min-width:180px}
+#minPay{width:76px;text-align:right;font-variant-numeric:tabular-nums}
+select{color-scheme:dark;cursor:pointer}
+select option,select optgroup{color:var(--ink);background:var(--surface)}
+input:focus-visible,select:focus-visible{border-color:var(--brass);outline:none;box-shadow:0 0 0 3px var(--brass-soft)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{
+  cursor:pointer;appearance:none;-webkit-appearance:none;
+  font:inherit;font-size:12.5px;font-weight:500;line-height:1.2;
+  color:var(--muted);background:transparent;
+  border:1px solid var(--line-strong);border-radius:999px;
+  padding:6px 12px;transition:all 0.15s ease;
+}
+.chip:hover{color:var(--ink);border-color:var(--brass);background:var(--brass-soft)}
+.chip.on{color:#11161C;background:var(--brass);border-color:var(--brass);font-weight:600}
+.chip.preset{color:var(--ink);background:var(--surface-raised)}
+.chip.preset:hover{border-color:var(--brass);color:var(--brass)}
+
+.toggles{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+  padding:5px 10px;border-radius:999px;font-size:12.5px;color:var(--muted);
+  border:1px solid var(--line);background:var(--canvas);
+  transition:all 0.15s ease;user-select:none;
+}
+.pill input{margin:0;accent-color:var(--brass);cursor:pointer}
+.pill:hover{color:var(--ink);border-color:var(--line-strong)}
+.pill:has(input:checked){color:var(--ink);border-color:var(--brass);background:var(--brass-soft)}
+
+/* Main Ledger */
+main{padding:20px 0 64px}
+.count{font-size:13px;color:var(--muted);margin:0 0 12px;font-variant-numeric:tabular-nums}
+#list,#monthlyList{
+  display:flex;flex-direction:column;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);
+  overflow:hidden;
+}
+.row{
+  display:flex;justify-content:space-between;align-items:flex-start;gap:24px;
+  padding:18px 20px;border-bottom:1px solid var(--line);
+  transition:background 0.14s ease;
+}
+.row:last-child{border-bottom:none}
+.row:hover{background:var(--surface-raised)}
+.row-main{flex:1 1 auto;min-width:0}
+.row-title{font-size:16.5px;font-weight:600;line-height:1.35;color:var(--ink)}
+.row-title a{color:var(--ink)}
+.row-title a:hover{color:var(--brass)}
+.meta{font-size:13px;color:var(--muted);margin-top:5px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.badge{
+  display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;
+  font-size:11px;font-weight:600;letter-spacing:0.02em;white-space:nowrap;
+  border:1px solid var(--line);background:rgba(242,239,233,0.04);color:var(--muted);
+}
+.badge.new{background:var(--brass);color:#11161C;border-color:var(--brass)}
+.badge.salary{background:var(--brass-soft);color:var(--brass);border-color:rgba(212,175,106,0.30)}
+.badge.direct{background:var(--jade-soft);color:var(--jade);border-color:rgba(71,184,129,0.28)}
+.badge.urgent{background:var(--crimson-soft);color:var(--crimson);border-color:rgba(224,108,117,0.30)}
+.badge.blue{background:var(--sky-soft);color:var(--sky);border-color:rgba(123,170,216,0.26)}
+.badge.est{background:var(--sky-soft);color:var(--sky);border-color:rgba(123,170,216,0.26)}
+.badge.housing,.badge.food{background:rgba(242,239,233,0.07);color:var(--ink)}
+
+.row-pay{
+  flex:0 0 auto;min-width:220px;text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+.pay-fig{font-size:21px;font-weight:700;color:var(--brass);line-height:1.15;letter-spacing:-0.01em}
+.pay-fig.est{color:var(--sky)}
+.pay-fig.nd{color:var(--faint);font-size:15px;font-weight:600}
+.pay-ratio{margin-top:4px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.pay-ratio.good{color:var(--jade)}
+.pay-raw{margin-top:3px;font-size:12px;color:var(--muted);max-width:280px;margin-left:auto;overflow-wrap:anywhere}
+.empty{padding:42px 24px;text-align:center;color:var(--muted);font-size:14.5px}
+
+/* Monthly Section & History */
+#monthlySection{margin-top:40px}
+#monthlySection h2{
+  font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:28px;
+  margin:0 0 6px;letter-spacing:-0.01em;color:var(--ink);
+}
+#monthlySection .note{color:var(--muted);font-size:13.5px;margin:0 0 14px;max-width:74ch}
+#jobandtalentHistory{
+  margin-top:36px;padding:16px 20px;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);
+}
+#jobandtalentHistory summary{cursor:pointer;font-size:15px;font-weight:600;color:var(--ink)}
+#jobandtalentHistory .note{color:var(--muted);font-size:13px;margin:8px 0 12px}
+#jobandtalentHistory ul{list-style:none;margin:0;padding:0}
+#jobandtalentHistory li{border-top:1px solid var(--line);padding:10px 0;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+#jobandtalentHistory li .score{font-size:13px;color:var(--brass);font-variant-numeric:tabular-nums}
+.source-credit{margin-top:24px;font-size:12.5px;color:var(--faint)}
+.source-credit a{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+
+@media (max-width:720px){
+  .shell{padding:0 14px}
+  .masthead{padding:22px 0 16px}
+  .kpis{width:100%;justify-content:space-between;gap:14px;padding:10px 14px}
+  #bar{position:static;padding:12px}
+  .row{flex-direction:column;gap:12px;padding:16px 14px}
+  .row-pay{min-width:0;width:100%;text-align:left;padding-top:8px;border-top:1px dashed var(--line)}
+  .pay-raw{margin-left:0;max-width:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
 """
 
 
 _BODY = """
-<header><h1>Jobs España · ofertas reales</h1>
-<div class="sub">Generado {gen} · fuentes directas y nicho · 💰x = €/h ÷ €/h de habitación en esa ciudad (&gt;3 = buen chollo)</div>
-<div id="status" class="glass">{status_line}</div>
-<div id="bar" class="glass">
-<input id="q" placeholder="Puesto o ciudad..." size="22">
-<label>💶 mínimo bruto €/h <input type="number" id="minPay" min="0" step="0.5" value="0" style="width:88px"></label>
-<select id="sec"><option value="todos">todos los sectores</option>{sec_opts}</select>
-<select id="prov"><option value="todas">todas las provincias</option>{prov_opts}</select>
-<label><input type="checkbox" id="hous">🏠 alojamiento</label>
-<label><input type="checkbox" id="food">🍽 comida</label>
-<label><input type="checkbox" id="direct">⚡ directo</label>
-<label><input type="checkbox" id="urgent">🚀 urgente</label>
-<label><input type="checkbox" id="fresh">⏱ ≤72h</label>
-<label><input type="checkbox" id="fnew"> solo nuevas</label>
-<label><input type="checkbox" id="unknownGross" checked> bruto no indicado</label>
-<label><input type="checkbox" id="estimates"> incluir estimados</label>
-<select id="sort"><option value="hourly" selected>€/h bruto ↓</option>
-<option value="score">💰 calidad-precio</option><option value="new">más nuevas</option></select>
-<button type="button" id="presetStrict" class="chip">🎯 ≥15 €/h estricto</button>
-<button type="button" id="presetAll" class="chip">🔄 Ver todas</button>
-<span style="flex:1"></span>{chips}
-</div></header>
-<main><div class="count" id="count"></div><div id="list"></div>
-<section id="monthlySection" aria-labelledby="monthlyTitle" hidden>
-  <h2 id="monthlyTitle">Salario bruto mensual confirmado · €/h no verificable</h2>
-  <p class="note">Se muestran aparte: el salario mensual está publicado, pero no hay base suficiente para calcular una tarifa bruta por hora. No cumplen por sí solas el corte estricto; «incluir estimados» puede mostrar una estimación claramente marcada.</p>
-  <div class="count" id="monthlyCount"></div><div id="monthlyList"></div>
-</section>{jobandtalent_history}{source_credit}</main>
+<div class="shell">
+<header class="masthead">
+  <div class="masthead-grid">
+    <div class="masthead-copy">
+      <h1>Jobs España</h1>
+      <p class="sub">Salario bruto por hora y poder adquisitivo frente al alquiler local en España. Generado {gen}.</p>
+      <div id="status">{status_line}</div>
+    </div>
+    <div class="kpis" aria-label="Resumen de ofertas visibles">
+      <div class="kpi"><span class="kpi-val accent" id="kpiShown">0</span><span class="kpi-lbl">ofertas visibles</span></div>
+      <div class="kpi"><span class="kpi-val" id="kpiMedian">—</span><span class="kpi-lbl">mediana €/h</span></div>
+      <div class="kpi"><span class="kpi-val" id="kpiTop">—</span><span class="kpi-lbl">máximo €/h</span></div>
+    </div>
+  </div>
+  <div id="bar">
+    <div class="bar-row">
+      <input id="q" placeholder="Buscar puesto, empresa o ciudad..." size="22">
+      <label class="field-pay">Mín. €/h <input type="number" id="minPay" min="0" step="0.5" value="0"></label>
+      <select id="sec"><option value="todos">Todos los sectores</option>{sec_opts}</select>
+      <select id="prov"><option value="todas">Todas las provincias</option>{prov_opts}</select>
+      <select id="sort"><option value="hourly" selected>€/h bruto ↓</option>
+        <option value="score">Calidad-precio</option><option value="new">Más nuevas</option></select>
+      <button type="button" id="presetStrict" class="chip preset">≥15 €/h estricto</button>
+      <button type="button" id="presetAll" class="chip preset">Ver todas</button>
+    </div>
+    <div class="bar-row bar-row-secondary">
+      <div class="chips">{chips}</div>
+      <div class="toggles">
+        <label class="pill"><input type="checkbox" id="unknownGross" checked> bruto no indicado</label>
+        <label class="pill"><input type="checkbox" id="estimates"> incluir estimados</label>
+        <label class="pill"><input type="checkbox" id="direct"> directa</label>
+        <label class="pill"><input type="checkbox" id="hous"> alojamiento</label>
+        <label class="pill"><input type="checkbox" id="food"> comida</label>
+        <label class="pill"><input type="checkbox" id="urgent"> urgente</label>
+        <label class="pill"><input type="checkbox" id="fresh"> ≤72h</label>
+        <label class="pill"><input type="checkbox" id="fnew"> solo nuevas</label>
+      </div>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="count" id="count"></div>
+  <div id="list"></div>
+  <section id="monthlySection" aria-labelledby="monthlyTitle" hidden>
+    <h2 id="monthlyTitle">Salario bruto mensual confirmado · €/h no verificable</h2>
+    <p class="note">Se muestran aparte: el salario mensual está publicado, pero no hay base suficiente para calcular una tarifa bruta por hora. No cumplen por sí solas el corte estricto; «incluir estimados» puede mostrar una estimación claramente marcada.</p>
+    <div class="count" id="monthlyCount"></div>
+    <div id="monthlyList"></div>
+  </section>
+  {jobandtalent_history}
+  {source_credit}
+</main>
+</div>
 <script>const JOBS={jobs};const STATUS={status_json};{js}</script>
 """
 
@@ -214,6 +306,10 @@ function render(){
              hourly:(a,b)=>((b.explicit?1:0)-(a.explicit?1:0))||((isGross(b)?1:0)-(isGross(a)?1:0))||(eff(b)-eff(a)),
              new:(a,b)=>(b.posted||'').localeCompare(a.posted||'')}[state.sort]);
   $('count').textContent=rows.length+' de '+JOBS.length+' ofertas';
+  const pays=rows.map(j=>j.hourly??(state.estimates?j.est:null)).filter(v=>v!=null).sort((a,b)=>a-b);
+  $('kpiShown').textContent=String(rows.length);
+  $('kpiMedian').textContent=pays.length?pays[Math.floor(pays.length/2)].toFixed(2)+' €':'—';
+  $('kpiTop').textContent=pays.length?pays[pays.length-1].toFixed(2)+' €':'—';
   $('list').innerHTML=rows.map(j=>{
     const hous=j.housing||j.hous; const food=j.food; const direct=j.direct; const urgent=j.urgent;
     const badges=[];
@@ -224,20 +320,25 @@ function render(){
     if(food) badges.push('<span class="badge food">COMIDA</span>');
     if(direct) badges.push('<span class="badge direct">DIRECTA</span>'); else badges.push('<span class="badge ett">ETT</span>');
     if(urgent) badges.push('<span class="badge urgent">URGENTE</span>');
-    return `<article class="card glass-card">
-    <div><b><a href="${safeUrl(j.url)}" target="_blank" rel="noopener noreferrer">${esc(j.title)}</a></b> ${badges.join(' ')}
-      <div class="meta">${esc(j.company||'-')} · ${esc(j.city||j.province||'España')}
+    const payHtml=j.hourly
+      ?`<div class="pay-fig">${j.hourly.toFixed(2)} €/h</div>`
+      :j.est?`<div class="pay-fig est" title="Estimación.${j.est_src==='mediana'?' Mediana observada en este rol/ciudad.':' Convenio colectivo.'}">~${j.est.toFixed(2)} €/h</div>`
+      :`<div class="pay-fig nd">n/d</div>`;
+    return `<article class="row">
+    <div class="row-main">
+      <div class="row-title"><a href="${safeUrl(j.url)}" target="_blank" rel="noopener noreferrer">${esc(j.title)}</a></div>
+      <div class="meta"><span>${esc(j.company||'-')}</span> · <span>${esc(j.city||j.province||'España')}</span>
         <span class="badge blue">${esc(j.source)}</span>
-      <span class="badge">${SEC_ES[j.sector]||esc(j.sector)}</span>
-        ${j.source==='mashumanos'&&j.checked?'· comprobada '+esc(j.checked.slice(0,10)):''}
-        ${j.posted?'· '+esc(j.posted):''}</div></div>
-    <div class="sal">${j.hourly?j.hourly.toFixed(2)+' €/h'
-      :j.est?`<span style="color:#93c5fd;cursor:help" title="Estimación.${j.est_src==='mediana'?' Mediana observada en este rol/ciudad.':' Convenio colectivo.'} No la vio en la oferta.">~${j.est.toFixed(2)} €/h</span>`
-      :'<span style=color:#9db8aa>n/d</span>'}
-      ${j.score?`<span class="score">💰 x${j.score}</span>`:''}
-      ${j.salary_text?`<span class="score" style="color:var(--muted)">${esc(j.salary_text)}</span>`:''}
-      ${j.est&&!j.hourly?`<span class="score" style="color:#93c5fd">${esc(j.est_src)}</span>`:''}</div>
-  </article>`}).join('')||'<div class="empty">Sin resultados con estos filtros.</div>';
+        <span class="badge">${SEC_ES[j.sector]||esc(j.sector)}</span>
+        ${j.source==='mashumanos'&&j.checked?'<span>· comprobada '+esc(j.checked.slice(0,10))+'</span>':''}
+        ${j.posted?'<span>· '+esc(j.posted)+'</span>':''}</div>
+      <div class="badges">${badges.join('')}</div>
+    </div>
+    <div class="row-pay">${payHtml}
+      ${j.score?`<div class="pay-ratio${j.score>=3?' good':''}">x${j.score} alquiler local</div>`:''}
+      ${j.salary_text?`<div class="pay-raw">${esc(j.salary_text)}</div>`:''}
+      ${j.est&&!j.hourly?`<div class="pay-raw">${esc(j.est_src)}</div>`:''}</div>
+  </article>`}).join('')||'<div class="empty">Sin ofertas con estos filtros. Prueba a bajar el mínimo €/h o pulsar «Ver todas».</div>';
   const monthly=JOBS.filter(j=>{
     if(!j.monthly_gross_unverified)return false;
     if(state.hous&&!j.housing||state.food&&!j.food||state.direct&&!j.direct||state.urgent&&!j.urgent||state.fnew&&!j.new)return false;
@@ -249,14 +350,16 @@ function render(){
   });
   $('monthlySection').hidden=!monthly.length;
   $('monthlyCount').textContent=monthly.length+' ofertas; fuera del corte estricto por €/h no verificable';
-  $('monthlyList').innerHTML=monthly.map(j=>`<article class="card glass-card">
-    <div><b><a href="${safeUrl(j.url)}" target="_blank" rel="noopener noreferrer">${esc(j.title)}</a></b>
-      <span class="badge blue">SALARIO MENSUAL</span>
-      <div class="meta">${esc(j.company||'-')} · ${esc(j.city||j.province||'España')}
+  $('monthlyList').innerHTML=monthly.map(j=>`<article class="row">
+    <div class="row-main">
+      <div class="row-title"><a href="${safeUrl(j.url)}" target="_blank" rel="noopener noreferrer">${esc(j.title)}</a></div>
+      <div class="meta"><span>${esc(j.company||'-')}</span> · <span>${esc(j.city||j.province||'España')}</span>
         <span class="badge blue">${esc(j.source)}</span>
-        <span class="badge">${SEC_ES[j.sector]||esc(j.sector)}</span></div></div>
-    <div class="sal"><span style="color:#9db8aa">€/h n/d</span>
-      <span class="score" style="color:var(--muted)">${esc(j.salary_text)}</span></div>
+        <span class="badge">${SEC_ES[j.sector]||esc(j.sector)}</span></div>
+      <div class="badges"><span class="badge blue">SALARIO MENSUAL</span></div>
+    </div>
+    <div class="row-pay"><div class="pay-fig nd">€/h n/d</div>
+      <div class="pay-raw">${esc(j.salary_text)}</div></div>
   </article>`).join('');
 }
 for(const[id,key,type]of[['q','q'],['sec','sec'],['prov','prov'],['sort','sort'],['estimates','estimates','c'],['unknownGross','unknownGross','c'],
@@ -419,7 +522,7 @@ def build(rows: list[dict], history_rows: list[dict] | None = None) -> Path:
     if source_dates:
         checked_at = escape(max(source_dates))
         source_credit = (
-            '<div class="meta">Fuente: <a href="https://feinaactiva.gencat.cat/">'
+            '<div class="source-credit">Fuente: <a href="https://feinaactiva.gencat.cat/">'
             'Generalitat de Catalunya, Departament d\'Empresa i Treball — SOC, Feina Activa</a>. '
             f"Última consulta: {checked_at}.</div>"
         )
@@ -435,15 +538,20 @@ def build(rows: list[dict], history_rows: list[dict] | None = None) -> Path:
         jobs=json.dumps(jobs, ensure_ascii=False).replace("</", "<\\/"),
         js=_JS,
     )
-    OUT.write_text("<!DOCTYPE html>\n<html lang=\"es\"><head>"
-                   "<meta charset=\"utf-8\"><title>Jobs España</title>"
-                   "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-                   f"<style>{_CSS}</style></head><body>{html}</body></html>",
-                   encoding="utf-8")
+    OUT.write_text(
+        "<!DOCTYPE html>\n<html lang=\"es\"><head>"
+        "<meta charset=\"utf-8\"><title>Jobs España</title>"
+        "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+        "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">"
+        "<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>"
+        "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap\">"
+        f"<style>{_CSS}</style></head><body>{html}</body></html>",
+        encoding="utf-8",
+    )
     return OUT
 
 
 def _sec_name(s: str) -> str:
-    return {"hosteleria": "🏨 hostelería", "logistica": "📦 logística",
-            "comercio": "🛒 comercio", "temporada": "⛺ temporada",
-            "industria": "🏭 industria", "artes_graficas": "🖨 artes gráficas"}.get(s, s)
+    return {"hosteleria": "Hostelería", "logistica": "Logística",
+            "comercio": "Comercio", "temporada": "Temporada",
+            "industria": "Industria", "artes_graficas": "Artes gráficas"}.get(s, s)
