@@ -129,3 +129,57 @@ def test_inactive_jobandtalent_rows_render_in_a_separate_history(tmp_path, monke
     assert "Última detección: 2026-09-27" in page
     assert "Oferta activa" not in page
     assert "Oferta antigua ajena" not in page
+
+
+def test_history_never_overlaps_with_active_rows(tmp_path, monkeypatch):
+    monkeypatch.setattr(html, "OUT", tmp_path / "jobs.html")
+    monkeypatch.setattr(html, "REPORT_PATH", tmp_path / "report.json")
+    shared_url = "https://jobs.jobandtalent.com/es/offer/shared-1"
+    active_rows = [
+        {
+            "title": "Carretillero activo", "url": shared_url,
+            "company": "DHL", "city": "Madrid", "province": "Madrid",
+            "sector": "logistica", "source": "jobandtalent",
+            "housing": 0, "food": 0, "direct": 0, "urgent": 0,
+            "first_seen": "2026-11-10", "last_seen": "2026-11-10",
+            "hourly": 17.63, "salary_text": "17.63 €/h", "posted_at": "2026-11-10",
+        }
+    ]
+    history = [
+        {
+            "title": "Carretillero duplicado", "url": shared_url,
+            "company": "DHL", "source": "jobandtalent", "active": 0,
+            "salary_text": "17.63 €/h", "last_seen": "2026-09-08",
+        },
+        {
+            "title": "Oferta solo histórica", "url": "https://jobs.jobandtalent.com/es/offer/old-2",
+            "company": "Plastic Omnium", "source": "jobandtalent", "active": 0,
+            "salary_text": "19.06 €/h", "last_seen": "2026-09-08",
+        },
+    ]
+
+    page = html.build(active_rows, history).read_text(encoding="utf-8")
+
+    assert "Ofertas históricas de JobandTalent: 1" in page
+    assert "Carretillero duplicado" not in page
+    assert "Oferta solo histórica" in page
+
+
+def test_refresh_active_anchor_to_latest():
+    import sqlite3
+    from jobs_es import db as dbmod
+
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.executescript(dbmod._SCHEMA)
+    con.executemany(
+        "INSERT INTO jobs (id, source, url, last_seen, active) VALUES (?, ?, ?, ?, ?)",
+        [
+            ("old1", "jobandtalent", "https://example.com/1", "2026-09-08T10:00:00", 0),
+            ("old2", "jobandtalent", "https://example.com/2", "2026-09-27T10:00:00", 0),
+            ("new1", "jobandtalent", "https://example.com/3", "2026-11-10T10:00:00", 0),
+        ],
+    )
+    dbmod.refresh_active(con, days=14, anchor_to_latest=True)
+    active_ids = [r["id"] for r in con.execute("SELECT id FROM jobs WHERE active=1")]
+    assert active_ids == ["new1"]

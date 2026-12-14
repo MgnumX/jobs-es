@@ -66,7 +66,22 @@ def connect() -> sqlite3.Connection:
     return con
 
 
-def refresh_active(con: sqlite3.Connection, days: int = 14):
+def refresh_active(con: sqlite3.Connection, days: int = 14, *, anchor_to_latest: bool = False):
+    if anchor_to_latest:
+        latest = con.execute("SELECT MAX(substr(last_seen, 1, 10)) FROM jobs").fetchone()[0]
+        if latest:
+            con.execute(
+                """
+                UPDATE jobs
+                SET active = CASE
+                    WHEN substr(last_seen, 1, 10) >= date(?, ?)
+                    THEN 1 ELSE 0
+                END
+                """,
+                (latest, f"-{days} days"),
+            )
+            con.commit()
+        return
     con.execute(
         """
         UPDATE jobs

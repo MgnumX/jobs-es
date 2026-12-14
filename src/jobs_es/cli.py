@@ -169,15 +169,21 @@ def main(argv=None):
 
     if not args.build_only:
         dbmod.refresh_active(con, days=14)
+    elif con.execute("SELECT COUNT(*) FROM jobs WHERE active=1").fetchone()[0] == 0:
+        dbmod.refresh_active(con, days=14, anchor_to_latest=True)
     try:
         dbmod.score_rows(con)
     except Exception:
         pass
 
-    rows = all_rows(con, only_active=True) or all_rows(con, only_active=False)
-    historical_jobandtalent = [dict(r) for r in con.execute(
-        "SELECT * FROM jobs WHERE source='jobandtalent' AND active=0 ORDER BY last_seen DESC"
-    )]
+    rows = all_rows(con, only_active=True)
+    active_urls = {r["url"] for r in rows}
+    historical_jobandtalent = [
+        dict(r) for r in con.execute(
+            "SELECT * FROM jobs WHERE source='jobandtalent' AND active=0 ORDER BY last_seen DESC"
+        )
+        if r["url"] not in active_urls
+    ]
     total = con.execute("SELECT COUNT(*) FROM jobs").fetchone()[0]
     active = con.execute("SELECT COUNT(*) FROM jobs WHERE active=1").fetchone()[0]
     run_report["finished_at"] = datetime.now(timezone.utc).isoformat()

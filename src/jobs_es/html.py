@@ -201,6 +201,9 @@ main{padding:20px 0 64px}
 #jobandtalentHistory li .score{font-size:13px;color:var(--brass);font-variant-numeric:tabular-nums}
 .source-credit{margin-top:24px;font-size:12.5px;color:var(--faint)}
 .source-credit a{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.masthead-links{display:inline-flex;gap:14px;align-items:center;margin-left:12px;flex-wrap:wrap}
+.meta-link{font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line-strong);padding-bottom:1px}
+.meta-link:hover{color:var(--brass);border-bottom-color:var(--brass)}
 
 @media (max-width:720px){
   .shell{padding:0 14px}
@@ -221,8 +224,12 @@ _BODY = """
   <div class="masthead-grid">
     <div class="masthead-copy">
       <h1>Jobs España</h1>
-      <p class="sub">Salario bruto por hora y poder adquisitivo frente al alquiler local en España. Generado {gen}.</p>
+      <p class="sub">Salario bruto por hora y poder adquisitivo frente al alquiler local en España.{snapshot_note}</p>
       <div id="status">{status_line}</div>
+      <span class="masthead-links">
+        <a class="meta-link" href="https://github.com/MgnumX/jobs-es" target="_blank" rel="noopener noreferrer">Código en GitHub</a>
+        <a class="meta-link" href="https://mgnumx.github.io" target="_blank" rel="noopener noreferrer">Por MgnumX</a>
+      </span>
     </div>
     <div class="kpis" aria-label="Resumen de ofertas visibles">
       <div class="kpi"><span class="kpi-val accent" id="kpiShown">0</span><span class="kpi-lbl">ofertas visibles</span></div>
@@ -303,7 +310,7 @@ function render(){
     return true;});
   const eff=j=>j.eff!=null?j.eff:-1;
   rows.sort({score:(a,b)=>((b.score??-1)-(a.score??-1))||((b.explicit?1:0)-(a.explicit?1:0)),
-             hourly:(a,b)=>((b.explicit?1:0)-(a.explicit?1:0))||((isGross(b)?1:0)-(isGross(a)?1:0))||(eff(b)-eff(a)),
+             hourly:(a,b)=>((b.explicit?1:0)-(a.explicit?1:0))||(eff(b)-eff(a))||((isGross(b)?1:0)-(isGross(a)?1:0)),
              new:(a,b)=>(b.posted||'').localeCompare(a.posted||'')}[state.sort]);
   $('count').textContent=rows.length+' de '+JOBS.length+' ofertas';
   const pays=rows.map(j=>j.hourly??(state.estimates?j.est:null)).filter(v=>v!=null).sort((a,b)=>a-b);
@@ -476,8 +483,13 @@ def build(rows: list[dict], history_rows: list[dict] | None = None) -> Path:
         }
         jobs.append(j)
 
-    history_rows = [r for r in (history_rows or [])
-                    if r.get("source") == "jobandtalent" and not r.get("active")]
+    active_urls = {j["url"] for j in jobs}
+    history_rows = [
+        r for r in (history_rows or [])
+        if r.get("source") == "jobandtalent"
+        and not r.get("active")
+        and safe_http_url(r.get("url")) not in active_urls
+    ]
     def _history_item(r: dict) -> str:
         return (
             f'<li><a href="{escape(safe_http_url(r.get("url")), quote=True)}" target="_blank" rel="noopener noreferrer">'
@@ -498,8 +510,9 @@ def build(rows: list[dict], history_rows: list[dict] | None = None) -> Path:
             f'<ul>{history_items}</ul></details>'
         )
 
+    latest_snapshot = max((str(r.get("last_seen") or "")[:10] for r in rows if r.get("last_seen")), default="")
     status_bits = [
-        f"Generado {now.strftime('%Y-%m-%d %H:%M')}",
+        f"Snapshot {latest_snapshot}" if latest_snapshot else f"Generado {now.strftime('%Y-%m-%d %H:%M')}",
         f"{len(rows)} activas",
         f"{report.get('total_jobs', len(rows))} totales",
         f"{new_today} nuevas hoy",
@@ -527,7 +540,7 @@ def build(rows: list[dict], history_rows: list[dict] | None = None) -> Path:
             f"Última consulta: {checked_at}.</div>"
         )
     html = _BODY.format(
-        gen=dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
+        snapshot_note=f" Último rastreo: {escape(latest_snapshot)}." if latest_snapshot else f" Generado {dt.datetime.now().strftime('%Y-%m-%d %H:%M')}.",
         status_line=escape(status_line),
         status_json=status_json,
         sec_opts="".join(f'<option value="{escape(s, quote=True)}">{escape(s)}</option>' for s in sectors),
