@@ -112,7 +112,7 @@ def run(con, *, pages: int = 6, detail_budget: int = 80, budget: int | None = No
         jobs.append(Job(source=NAME, url=url, title=hint, company="",
                         city=city, province=city, sector="logistica", direct=False,
                         hiring_channel=classify_hiring_channel(NAME, "", False)))
-    from ..db import known_ids
+    from ..db import known_ids, mark_revalidation_checked, pending_revalidation_rows
     seen = known_ids(con, {j.id for j in jobs})
     fresh = [j for j in jobs if j.id not in seen]
     info["new"] = len(fresh)
@@ -122,6 +122,7 @@ def run(con, *, pages: int = 6, detail_budget: int = 80, budget: int | None = No
         if job.id in seen:
             # keep seen regardless (already filtered before)
             filtered.append(job)
+    fetched_ids: set[str] = set()
     for j in to_fetch:
         try:
             d = _detail(j.url)
@@ -129,6 +130,7 @@ def run(con, *, pages: int = 6, detail_budget: int = 80, budget: int | None = No
             info["http_errors"] += 1
             continue
         info["detail_fetched"] += 1
+        fetched_ids.add(j.id)
         # logistica pura: aunque sin €/h, se guarda para estimar vía convenio (como Turijobs)
         # ponytail: no exigir explicit para Jobeka agregador, si hay hourly se marca REAL si no ESTIMADO
         j.title = d["title"] or j.title or "Operario Logística"
@@ -147,6 +149,39 @@ def run(con, *, pages: int = 6, detail_budget: int = 80, budget: int | None = No
         j.hiring_channel = classify_hiring_channel(NAME, j.company, False)
         j.text = d["text"][:1500]
         filtered.append(j)
+    # Revalidate active legacy_invalidated rows not already refreshed in this run
+    rem_budget = max(0, max(60, detail_budget) - len(to_fetch))
+    for r in pending_revalidation_rows(con, NAME, limit=rem_budget):
+        if r["id"] in fetched_ids:
+            continue
+        try:
+            d = _detail(r["url"])
+        except Exception:
+            info["http_errors"] += 1
+            mark_revalidation_checked(con, r["id"], "revalidation_unavailable_or_unverified")
+            continue
+        info["detail_fetched"] += 1
+        rj = Job(
+            source=NAME,
+            url=r["url"],
+            title=d["title"] or r.get("title") or "Operario Logística",
+            company=r.get("company") or "",
+            city=(r.get("city") or "").strip() or d.get("city") or extract_city_from_title(d["title"] or ""),
+            province=(r.get("province") or "").strip() or d.get("city") or "",
+            sector="logistica",
+            salary_text=d["salary_text"],
+            hourly=d["hourly"],
+            salary_kind=d["salary_kind"],
+            gross_status=d["gross_status"],
+            salary_basis=d["salary_basis"] if d["hourly"] is not None else "revalidation_unavailable_or_unverified",
+            hiring_channel=classify_hiring_channel(NAME, r.get("company") or "", False),
+            housing=d["housing"],
+            food=d["food"],
+            direct=False,
+            posted_at=r.get("posted_at") or "",
+            text=d["text"][:1500],
+        )
+        filtered.append(rj)
     # también incluir los no fetcheados (fuera de budget) como stubs logistica para no perder volumen
     for job in fresh[detail_budget:]:
         if job.id not in {j.id for j in filtered} and job.id not in seen:

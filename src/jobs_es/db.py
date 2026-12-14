@@ -119,7 +119,7 @@ def upsert(con: sqlite3.Connection, row: dict) -> bool:
         nv = row.get(c)
         if nv and c not in ("id", "first_seen") and not old[c]:
             updates[c] = nv
-    if row.get("source") == "feinaactiva" or row.get("salary_kind"):
+    if row.get("source") in {"feinaactiva", "amazon"} or row.get("salary_kind") or row.get("salary_basis"):
         # Replace prior assumption-based hourly conversions with current evidence, including NULL.
         updates["hourly"] = row.get("hourly")
         updates["salary_text"] = row.get("salary_text") or ""
@@ -178,14 +178,53 @@ def all_rows(con: sqlite3.Connection, only_active: bool = False) -> list[dict]:
 
 
 def known_ids(con: sqlite3.Connection, ids: set[str]) -> set[str]:
+    if con is None or not ids:
+        return set()
     out = set()
-    ids = list(ids)
-    for i in range(0, len(ids), 500):
-        chunk = ids[i:i + 500]
+    id_list = list(ids)
+    for i in range(0, len(id_list), 500):
+        chunk = id_list[i:i + 500]
         q = ",".join("?" * len(chunk))
-        out |= {r["id"] for r in con.execute(
-            f"SELECT id FROM jobs WHERE id IN ({q})", chunk)}
+        out |= {
+            r["id"] for r in con.execute(
+                f"""
+                SELECT id FROM jobs
+                WHERE id IN ({q})
+                  AND COALESCE(salary_basis, '') != 'legacy_invalidated_missing_evidence'
+                  AND COALESCE(salary_kind, '') != ''
+                """,
+                chunk,
+            )
+        }
     return out
+
+
+def pending_revalidation_rows(con: sqlite3.Connection, source: str, limit: int = 80) -> list[dict]:
+    """Return active invalidated legacy rows for a source, prioritizing preserved hourly texts."""
+    if con is None or limit <= 0:
+        return []
+    cur = con.execute(
+        """
+        SELECT * FROM jobs
+        WHERE source = ?
+          AND active = 1
+          AND salary_basis = 'legacy_invalidated_missing_evidence'
+        ORDER BY
+          CASE WHEN salary_text LIKE '%/h%' OR LOWER(salary_text) LIKE '%hora%' THEN 0 ELSE 1 END,
+          last_seen DESC
+        LIMIT ?
+        """,
+        (source, limit),
+    )
+    cols = [c[0] for c in cur.description]
+    return [dict(zip(cols, row)) for row in cur.fetchall()]
+
+
+def mark_revalidation_checked(con: sqlite3.Connection, job_id: str, basis: str) -> None:
+    if con is None:
+        return
+    con.execute("UPDATE jobs SET salary_basis = ? WHERE id = ?", (basis, job_id))
+    con.commit()
 
 
 def dump_json(rows: list[dict]) -> str:

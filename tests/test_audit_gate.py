@@ -143,8 +143,53 @@ def test_analytics_reconciliation_and_no_gross_mixing(tmp_path, monkeypatch):
     assert snap["verified_hourly_summary"]["confirmed_gross"]["n"] == 1
     assert snap["verified_hourly_summary"]["unspecified_gross"]["n"] == 1
     assert snap["by_hiring_channel"]["intermediary"]["n_active"] == 1
+    assert snap["reconciliation"]["by_salary_state"]["verified_hourly"] == 2
     svg = analytics.render_transparency_svg(snap)
-    assert "Transparencia salarial horaria" in svg
+    assert "Cobertura salarial horaria verificable en nuestra muestra" in svg
+
+
+def test_known_ids_excludes_invalidated_and_prioritizes_hourly_revalidation():
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.executescript(dbmod._SCHEMA)
+    con.executemany(
+        "INSERT INTO jobs (id, source, url, active, salary_text, salary_kind, salary_basis, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        [
+            ("ver1", "jobeka", "https://ex.com/v1", 1, "12 €/h", "published_hourly", "published_hourly_rate", "2026-12-14"),
+            ("inv_hr", "jobeka", "https://ex.com/ih", 1, "11,50 €/h", "estimated", "legacy_invalidated_missing_evidence", "2026-12-10"),
+            ("inv_no", "jobeka", "https://ex.com/in", 1, "1800 €/mes", "estimated", "legacy_invalidated_missing_evidence", "2026-12-13"),
+        ],
+    )
+    known = dbmod.known_ids(con, {"ver1", "inv_hr", "inv_no"})
+    assert known == {"ver1"}
+
+    pending = dbmod.pending_revalidation_rows(con, "jobeka", limit=10)
+    assert [r["id"] for r in pending] == ["inv_hr", "inv_no"]
+
+    dbmod.mark_revalidation_checked(con, "inv_hr", "revalidation_unavailable_or_unverified")
+    pending_after = dbmod.pending_revalidation_rows(con, "jobeka", limit=10)
+    assert [r["id"] for r in pending_after] == ["inv_no"]
+
+
+def test_salary_state_distinguishes_5_categories(tmp_path, monkeypatch):
+    monkeypatch.setattr(html_mod, "OUT", tmp_path / "jobs.html")
+    monkeypatch.setattr(html_mod, "REPORT_PATH", tmp_path / "report.json")
+    rows = [
+        {"title": "V", "url": "https://ex.com/1", "company": "J", "city": "Madrid", "province": "Madrid", "sector": "logistica", "source": "jobandtalent", "housing": 0, "food": 0, "direct": 0, "urgent": 0, "first_seen": "2026-12-14", "last_seen": "2026-12-14", "hourly": 10.0, "salary_kind": "published_hourly", "gross_status": "unspecified", "salary_text": "10 €/h", "posted_at": "2026-12-14"},
+        {"title": "P", "url": "https://ex.com/2", "company": "J", "city": "Madrid", "province": "Madrid", "sector": "logistica", "source": "jobandtalent", "housing": 0, "food": 0, "direct": 0, "urgent": 0, "first_seen": "2026-12-14", "last_seen": "2026-12-14", "hourly": None, "salary_kind": "estimated", "gross_status": "unspecified", "salary_basis": "legacy_invalidated_missing_evidence", "salary_text": "11.50 €/h", "posted_at": "2026-12-14"},
+        {"title": "M", "url": "https://ex.com/3", "company": "M", "city": "Madrid", "province": "Madrid", "sector": "comercio", "source": "mercadona", "housing": 0, "food": 0, "direct": 1, "urgent": 0, "first_seen": "2026-12-14", "last_seen": "2026-12-14", "hourly": None, "salary_kind": "estimated", "gross_status": "unspecified", "salary_text": "1.734€", "posted_at": "2026-12-14"},
+        {"title": "Mozo", "url": "https://ex.com/4", "company": "A", "city": "Madrid", "province": "Madrid", "sector": "logistica", "source": "amazon", "housing": 0, "food": 0, "direct": 1, "urgent": 0, "first_seen": "2026-12-14", "last_seen": "2026-12-14", "hourly": None, "salary_kind": "estimated", "gross_status": "unknown", "salary_text": "", "posted_at": "2026-12-14"},
+        {"title": "X", "url": "https://ex.com/5", "company": "D", "city": "Madrid", "province": "Madrid", "sector": "logistica", "source": "dia", "housing": 0, "food": 0, "direct": 1, "urgent": 0, "first_seen": "2026-12-14", "last_seen": "2026-12-14", "hourly": None, "salary_kind": "unknown", "gross_status": "unknown", "salary_text": "", "posted_at": "2026-12-14"},
+    ]
+    out_html = html_mod.build(rows)
+    jobs = analytics.load_jobs_from_html(out_html)
+    snap = analytics.build_snapshot(jobs, {"active_window_days": 14}, git_sha="t")
+    states = snap["reconciliation"]["by_salary_state"]
+    assert states["verified_hourly"] == 1
+    assert states["pending_revalidation"] == 1
+    assert states["published_non_hourly"] == 1
+    assert states["internal_estimate_only"] == 1
+    assert states["no_salary_extracted"] == 1
 
 
 def test_report_has_results_distinction():
