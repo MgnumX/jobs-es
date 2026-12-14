@@ -3,7 +3,7 @@ import re
 
 from .. import httpclient as hc, register, report
 from ..models import Job
-from ..normalize import classify_text, parse_salary, sector_of
+from ..normalize import classify_text, extract_city_from_title, parse_salary, sector_of
 
 NAME = "jobeka"
 BASE = "https://es.jobeka.com"
@@ -82,7 +82,8 @@ def _detail(url: str) -> dict:
         sector = "logistica"
     housing, food = classify_text(text)
     hourly, salary_text = parse_salary(text)
-    return {"title": title, "text": text, "sector": sector, "housing": housing, "food": food, "hourly": hourly, "salary_text": salary_text}
+    city = extract_city_from_title(title)
+    return {"title": title, "city": city, "text": text, "sector": sector, "housing": housing, "food": food, "hourly": hourly, "salary_text": salary_text}
 
 
 @register("jobeka")
@@ -107,14 +108,7 @@ def run(con, *, pages: int = 6, detail_budget: int = 80, budget: int | None = No
         return [], info
     jobs: list[Job] = []
     for url, hint in listing.items():
-        # city from Jobeka detail not in listing, leave empty, detail will refine via text location?
-        # For now city empty, detail may contain location in title "Madrid"
-        city = ""
-        # try to extract city from hint " ... Madrid" last word
-        if hint:
-            parts = hint.rsplit(" ", 1)
-            if len(parts) == 2 and len(parts[1]) > 3:
-                city = parts[1].title()[:30]
+        city = extract_city_from_title(hint)
         jobs.append(Job(source=NAME, url=url, title=hint, company="",
                         city=city, province=city, sector="logistica", direct=False))
     from ..db import known_ids
@@ -137,11 +131,11 @@ def run(con, *, pages: int = 6, detail_budget: int = 80, budget: int | None = No
         # logistica pura: aunque sin €/h, se guarda para estimar vía convenio (como Turijobs)
         # ponytail: no exigir explicit para Jobeka agregador, si hay hourly se marca REAL si no ESTIMADO
         j.title = d["title"] or j.title or "Operario Logística"
-        if not j.city and d["title"]:
-            m = re.search(r"\b(Madrid|Barcelona|Valencia|Sevilla|Zaragoza|Málaga|Murcia|Bilbao|Vigo|Alicante|Granada|Valladolid|Córdoba|Girona|Tarragona|Castellón|Almería|Gipuzkoa|Navarra|Asturias)\b", d["title"], re.I)
-            if m:
-                j.city = m.group(1).title()
-                j.province = j.city
+        if not j.city:
+            extracted = d.get("city") or extract_city_from_title(j.title)
+            if extracted:
+                j.city = extracted
+                j.province = extracted
         j.sector = "logistica"
         j.housing, j.food = d["housing"], d["food"]
         j.hourly = d["hourly"]

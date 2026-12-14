@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from .normalize import quality
+from .normalize import MIN_HOURLY, extract_city_from_title, quality
 
 OUT = Path(__file__).resolve().parents[2] / "jobs_es.html"
 REPORT_PATH = Path(__file__).resolve().parents[2] / "data" / "report.json"
@@ -443,29 +443,38 @@ def build(rows: list[dict], history_rows: list[dict] | None = None) -> Path:
 
     jobs = []
     for r in rows:
-        if r.get("score") is not None and r.get("eff_hourly") is not None:
-            has = bool(r["hourly"])
-            est = r.get("hourly_est") if not has else None
+        title = _title_fallback(r)
+        city = (r.get("city") or "").strip() or extract_city_from_title(title)
+        province = (r.get("province") or "").strip() or city
+        raw_hourly = r.get("hourly")
+        has = bool(raw_hourly is not None and float(raw_hourly) >= MIN_HOURLY)
+        hourly_val = float(raw_hourly) if has else None
+        if has and r.get("score") is not None and r.get("eff_hourly") is not None and (r.get("city") or "").strip():
+            est = None
             eff = r.get("eff_hourly")
             score = r.get("score")
             est_src = r.get("score_src") or r.get("est_src") or ""
+        elif has:
+            eff = round(hourly_val, 2)
+            est = None
+            est_src = ""
+            score = quality(hourly_val, city)
         else:
-            eff, est_src = _est(r)
-            has = bool(r["hourly"])
-            est = eff if not has else None
-            score = quality(r["hourly"] if has else (eff or 0), r["city"]) if (has or eff) else None
-            eff = round(r["hourly"], 2) if has else eff
+            r_ctx = {**r, "city": city, "hourly": None}
+            eff, est_src = _est(r_ctx)
+            est = eff
+            score = quality(eff, city) if eff else None
         is_new = (r.get("first_seen") or "")[:10] == today
         if is_new:
             new_today += 1
         j = {
-            "title": _title_fallback(r), "url": safe_http_url(r.get("url")), "company": r["company"] or "",
-            "city": r["city"] or "", "province": r["province"] or "",
+            "title": title, "url": safe_http_url(r.get("url")), "company": r["company"] or "",
+            "city": city, "province": province,
             "sector": r["sector"] or "otros", "source": r["source"],
             "housing": bool(r["housing"]), "food": bool(r["food"]),
             "direct": bool(r["direct"]), "urgent": bool(r["urgent"]),
             "seen": (r["first_seen"] or "")[:10],
-            "hourly": r["hourly"] if has else None,
+            "hourly": hourly_val,
             "salary_text": r.get("salary_text") or "",
             "monthly_gross_unverified": (
                 r["source"] == "feinaactiva" and not has

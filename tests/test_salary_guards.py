@@ -1,7 +1,14 @@
 """Guardarraíles de parse_salary: casos reales que antes explotaban el ranking de €/h."""
 import pytest
 
-from jobs_es.normalize import MAX_HOURLY, parse_salary, period_hourly
+from jobs_es.normalize import (
+    DEFAULT_RENT,
+    MAX_HOURLY,
+    extract_city_from_title,
+    parse_salary,
+    period_hourly,
+    rent_of,
+)
 
 
 @pytest.mark.parametrize("text,expect", [
@@ -40,3 +47,24 @@ def test_max_hourly_nonzero():
 ])
 def test_period_hourly(sal, period, expect):
     assert period_hourly(sal, period) == pytest.approx(expect)
+
+
+def test_part_time_monthly_salaries_are_not_divided_by_175():
+    assert parse_salary("Personal de supermercado. Retribución mensual 867€ a 1.173€") == (None, "")
+    assert parse_salary("Administrativa 900,00€ brutos mensuales") == (None, "")
+    assert parse_salary("Mozo media jornada 1.100€ brutos/mes") == (None, "")
+    v, txt = parse_salary("Jornada parcial 20 horas semanales. Salario 1.000€ brutos/mes")
+    assert v == pytest.approx(1000 / (20 * 52 / 12))
+    assert "1.000" in txt
+
+
+def test_rent_of_empty_city_uses_default_rent_not_madrid():
+    assert rent_of("") == DEFAULT_RENT
+    assert rent_of("   ") == DEFAULT_RENT
+    assert rent_of("Madrid") == 550
+
+
+def test_extract_city_from_title():
+    assert extract_city_from_title("Operario/a De Logística – Montblanc") == "Montblanc"
+    assert extract_city_from_title("Administrativo Logístico Castellón — Contrato Indefinido") == "Castellón"
+    assert extract_city_from_title("Mozo de almacén turno noche") == ""

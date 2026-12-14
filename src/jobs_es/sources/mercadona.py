@@ -118,11 +118,13 @@ def _detail(url: str) -> dict:
             # context 200 chars before for "mensual"
             ctx = text[max(0, m.start()-200): m.end()+200]
             if "mensual" in ctx.lower() or "Retribución" in ctx:
-                from ..normalize import _num
+                from ..normalize import MAX_HOURLY, MIN_HOURLY, _num
                 lo = _num(m.group(1))
                 hi = _num(m.group(2))
-                hourly = ((lo+hi)/2)/175
-                salary_text = m.group(0).strip()
+                v = ((lo + hi) / 2) / 175
+                if MIN_HOURLY <= v <= MAX_HOURLY:
+                    hourly = v
+                    salary_text = m.group(0).strip()
     sector = sector_of(title, text)
     housing, food = classify_text(text)
     return {"title": title, "province": province.title()[:40], "city": city.title()[:40],

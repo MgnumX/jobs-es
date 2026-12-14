@@ -32,7 +32,24 @@ _UNIT_HOURS = {"hora": 1, "h": 1, "semana": 40, "mes": 175, "mensual": 175,
 
 # Techo €/h real de hostelería/logística/comercio en ES (bruto). Un cargo con
 # 25+ €/h es siempre un parse fallido (bono, mezcla anual/mensual, comisión).
+MIN_HOURLY = 7.0
 MAX_HOURLY = 25.0
+
+_PART_TIME_RE = re.compile(r"\b(?:media\s+jornada|jornada\s+parcial)\b", re.I)
+_PART_TIME_HOURS_RE = re.compile(
+    r"\b(1[0-9]|2[0-9]|3[0-5])\s*(?:h|horas?)\b(?:\s*(?:semanales?|/\s*sem(?:ana)?))?",
+    re.I,
+)
+
+
+def _monthly_divisor(ctx: str) -> float | None:
+    """Return monthly hours divisor, adjusting for explicit part-time hours or skipping ambiguous part-time."""
+    hm = _PART_TIME_HOURS_RE.search(ctx)
+    if hm:
+        return int(hm.group(1)) * (52.0 / 12.0)
+    if _PART_TIME_RE.search(ctx):
+        return None
+    return 175.0
 
 # Palabras que delatan que el número € NO es salario sino complemento/bonificación
 _PRICE_KILL = re.compile(
@@ -53,7 +70,7 @@ def period_hourly(amount, period: str) -> float | None:
         v = float(amount) / hours
     except (TypeError, ValueError):
         return None
-    return v if 4.5 <= v <= MAX_HOURLY else None
+    return v if MIN_HOURLY <= v <= MAX_HOURLY else None
 
 
 def _num(s: str, *, dot_decimal: bool = False) -> float:
@@ -74,26 +91,35 @@ def parse_salary(text: str) -> tuple[float | None, str]:
     pm = _PAT_PAIR.search(text[:4000])
     if pm:
         hours = _UNIT_HOURS.get(pm.group(3).lower(), 175)
+        if hours == 175:
+            ctx = text[max(0, pm.start() - 120): pm.end() + 120]
+            hours = _monthly_divisor(ctx)
         lo, hi = _num(pm.group(1)), _num(pm.group(2))
         # mezcla de periodos ("22.700€ anual / 2.070€ mes", "2.092€ mes. 13,08 h"):
         # ratio >3 delata dos unidades distintas → cae a los patrones de una unidad
-        if lo > 0 and hi > 0 and max(lo, hi) / min(lo, hi) <= 3.0:
+        if hours and lo > 0 and hi > 0 and max(lo, hi) / min(lo, hi) <= 3.0:
             v = (lo if lo == hi else (lo + hi) / 2) / hours
-            if 4.5 <= v <= MAX_HOURLY:
+            if MIN_HOURLY <= v <= MAX_HOURLY:
                 return v, pm.group(0).strip()
     for pat, hours in ((_PAT_H, 1), (_PAT_M, 175), (_PAT_A, 12 * 175)):
         m = pat.search(text)
         if m:
-            v = _num(m.group(1), dot_decimal=(hours == 1)) / hours
-            if v < 4.5 or v > MAX_HOURLY:
-                return None, ""
+            eff_hours: float | None = hours
+            if hours == 175:
+                ctx = text[max(0, m.start() - 120): m.end() + 120]
+                eff_hours = _monthly_divisor(ctx)
+            if not eff_hours:
+                continue
+            v = _num(m.group(1), dot_decimal=(hours == 1)) / eff_hours
+            if v < MIN_HOURLY or v > MAX_HOURLY:
+                continue
             # un rango "X-Y €" con unidad de mes/año: usa mediana
             rm = _RANGE.search(text[max(0, m.start() - 12):m.end()])
             if rm:
                 lo, hi = _num(rm.group(1), dot_decimal=(hours == 1)), _num(rm.group(2), dot_decimal=(hours == 1))
                 if hi > lo:
-                    v2 = ((lo + hi) / 2) / hours
-                    if 4.5 <= v2 <= MAX_HOURLY:
+                    v2 = ((lo + hi) / 2) / eff_hours
+                    if MIN_HOURLY <= v2 <= MAX_HOURLY:
                         v = v2
             return v, m.group(0).strip()
     # Fallback: rango X€ a/hasta Y€ con unidad cerca (±120 chars) — Mercadona/Lidl
@@ -102,7 +128,7 @@ def parse_salary(text: str) -> tuple[float | None, str]:
         ctx = text[max(0, m.start() - 120): m.end() + 120].lower()
         hours = None
         if "mensual" in ctx or " al mes" in ctx or "/mes" in ctx:
-            hours = 175
+            hours = _monthly_divisor(ctx)
         elif "anual" in ctx or "año" in ctx or "ano" in ctx:
             hours = 2100
         elif "hora" in ctx:
@@ -112,7 +138,7 @@ def parse_salary(text: str) -> tuple[float | None, str]:
         if hours:
             lo, hi = _num(m.group(1)), _num(m.group(2))
             v = ((lo + hi) / 2) / hours if hi != lo else lo / hours
-            if 4.5 <= v <= MAX_HOURLY:
+            if MIN_HOURLY <= v <= MAX_HOURLY:
                 return v, m.group(0).strip()
     # Fallback single: "Retribución mensual ... 1.734€" — unit antes del valor
     for m2 in re.finditer(_NUM + r"\s*€", text[:6000]):
@@ -122,7 +148,7 @@ def parse_salary(text: str) -> tuple[float | None, str]:
         ctx = text[max(0, m2.start() - 140): m2.end() + 40].lower()
         hours = None
         if "mensual" in ctx or " al mes" in ctx or "/mes" in ctx:
-            hours = 175
+            hours = _monthly_divisor(ctx)
         elif "anual" in ctx or "año" in ctx or "ano" in ctx:
             hours = 2100
         elif "hora" in ctx:
@@ -131,7 +157,7 @@ def parse_salary(text: str) -> tuple[float | None, str]:
             hours = 40
         if hours:
             v = _num(m2.group(1)) / hours
-            if 4.5 <= v <= MAX_HOURLY:
+            if MIN_HOURLY <= v <= MAX_HOURLY:
                 return v, m2.group(0).strip()
     return None, ""
 
@@ -360,10 +386,75 @@ DEFAULT_RENT = 350
 
 def rent_of(city: str) -> int:
     c = (city or "").lower().strip()
+    if not c:
+        return DEFAULT_RENT
     for k, v in CITY_RENT.items():
-        if k in c or c in k:
+        if k in c or (len(c) >= 3 and c in k):
             return v
     return DEFAULT_RENT
+
+
+_SPANISH_CITY_ALIASES: dict[str, str] = {
+    "madrid": "Madrid", "barcelona": "Barcelona", "valencia": "Valencia",
+    "sevilla": "Sevilla", "zaragoza": "Zaragoza", "malaga": "Málaga",
+    "murcia": "Murcia", "palma": "Palma", "mallorca": "Palma",
+    "las palmas": "Las Palmas", "gran canaria": "Las Palmas",
+    "tenerife": "Tenerife", "santa cruz de tenerife": "Santa Cruz de Tenerife",
+    "lanzarote": "Lanzarote", "fuerteventura": "Fuerteventura",
+    "bilbao": "Bilbao", "a coruna": "A Coruña", "la coruna": "A Coruña", "coruna": "A Coruña",
+    "valladolid": "Valladolid", "alicante": "Alicante", "guadalajara": "Guadalajara",
+    "toledo": "Toledo", "girona": "Girona", "gerona": "Girona",
+    "cadiz": "Cádiz", "santander": "Santander", "oviedo": "Oviedo",
+    "pamplona": "Pamplona", "navarra": "Pamplona", "asturias": "Oviedo",
+    "logrono": "Logroño", "huesca": "Huesca", "lleida": "Lleida", "lerida": "Lleida",
+    "tarragona": "Tarragona", "castellon": "Castellón", "almeria": "Almería",
+    "huelva": "Huelva", "badajoz": "Badajoz", "caceres": "Cáceres",
+    "salamanca": "Salamanca", "burgos": "Burgos", "leon": "León",
+    "vitoria-gasteiz": "Vitoria", "vitoria": "Vitoria", "gasteiz": "Vitoria",
+    "san sebastian": "San Sebastián", "donostia": "San Sebastián", "gipuzkoa": "San Sebastián",
+    "ibiza": "Ibiza", "eivissa": "Ibiza", "menorca": "Menorca", "mahon": "Mahón",
+    "montblanc": "Montblanc", "getafe": "Getafe", "alcala de henares": "Alcalá de Henares",
+    "illescas": "Illescas", "coslada": "Coslada", "torrejon": "Torrejón de Ardoz",
+    "sabadell": "Sabadell", "terrassa": "Terrassa", "martorell": "Martorell",
+    "granollers": "Granollers", "reus": "Reus", "vigo": "Vigo", "gijon": "Gijón",
+    "granada": "Granada", "cordoba": "Córdoba", "jaen": "Jaén", "albacete": "Albacete",
+    "ciudad real": "Ciudad Real", "cuenca": "Cuenca", "pontevedra": "Pontevedra",
+    "lugo": "Lugo", "ourense": "Ourense", "palencia": "Palencia", "segovia": "Segovia",
+    "avila": "Ávila", "soria": "Soria", "zamora": "Zamora", "elche": "Elche",
+    "cartagena": "Cartagena", "jerez": "Jerez", "marbella": "Marbella",
+    "sagunto": "Sagunto", "paterna": "Paterna", "barakaldo": "Barakaldo",
+    "irun": "Irún", "vic": "Vic", "manresa": "Manresa", "mataro": "Mataró",
+    "rubi": "Rubí", "igualada": "Igualada", "cornella": "Cornellà",
+    "viladecans": "Viladecans", "mollet": "Mollet", "alcobendas": "Alcobendas",
+    "mostoles": "Móstoles", "leganes": "Leganés", "fuenlabrada": "Fuenlabrada",
+    "azuqueca": "Azuqueca", "cabanillas": "Cabanillas", "valdemoro": "Valdemoro",
+    "pinto": "Pinto", "arganda": "Arganda", "aranjuez": "Aranjuez", "almussafes": "Almussafes",
+}
+
+_CITY_TITLE_PATTERNS = [
+    (
+        re.compile(rf"(?<!\w){re.escape(alias)}(?!\w)", re.I),
+        canonical,
+    )
+    for alias, canonical in sorted(_SPANISH_CITY_ALIASES.items(), key=lambda kv: -len(kv[0]))
+]
+
+
+def _fold_ascii(text: str) -> str:
+    import unicodedata
+    norm = unicodedata.normalize("NFD", text.lower())
+    return "".join(ch for ch in norm if unicodedata.category(ch) != "Mn")
+
+
+def extract_city_from_title(title: str) -> str:
+    """Extract a canonical Spanish city/province from a job title, or '' if none found."""
+    folded = _fold_ascii(title or "")
+    if not folded:
+        return ""
+    for pat, canonical in _CITY_TITLE_PATTERNS:
+        if pat.search(folded):
+            return canonical
+    return ""
 
 
 def quality(hourly: float, city: str) -> float:
@@ -411,7 +502,7 @@ def eff_score(r: dict, buckets: dict):
         hourly_est = eff
         if not eff:
             return {"hourly_est": None, "eff_hourly": None, "est_src": None, "est_conf": 0.0, "score": None, "hours_to_rent": None}
-    city = r.get("city") or ""
+    city = (r.get("city") or "").strip() or extract_city_from_title(r.get("title") or "")
     rent = rent_of(city)
     score = None
     hours_to_rent = None
