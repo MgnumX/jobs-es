@@ -23,7 +23,8 @@ def test_build_keeps_published_salary_basis_visible(tmp_path, monkeypatch):
         "company": "Más Humanos ETT", "city": "Zaragoza", "province": "Zaragoza",
         "sector": "industria", "source": "mashumanos", "housing": 0, "food": 0,
         "direct": 0, "urgent": 0, "first_seen": "2026-11-11", "last_seen": "2026-11-11",
-        "hourly": 17.5, "salary_text": "2.600 € brutos/mes (14 pagas)",
+        "hourly": 17.5, "salary_kind": "calculated_verified", "gross_status": "confirmed_gross",
+        "salary_text": "2.600 € brutos/mes (14 pagas)",
         "hourly_est": None, "eff_hourly": 17.5, "score": 7.5, "score_src": "",
         "posted_at": "2026-11-11",
     }
@@ -42,7 +43,8 @@ def test_build_cites_feinaactiva_with_last_consultation_date(tmp_path, monkeypat
         "company": "Empresa industrial", "city": "Barcelona", "province": "Barcelona",
         "sector": "industria", "source": "feinaactiva", "housing": 0, "food": 0,
         "direct": 1, "urgent": 0, "first_seen": "2026-11-11", "last_seen": "2026-11-11T10:00:00",
-        "hourly": 15.5, "salary_text": "2.700 €/mes bruts · eq. conservadora",
+        "hourly": 15.5, "salary_kind": "calculated_verified", "gross_status": "confirmed_gross",
+        "salary_text": "2.700 €/mes bruts · eq. conservadora",
         "hourly_est": None, "eff_hourly": 15.5, "score": 7.5, "score_src": "",
         "posted_at": "2026-11-11",
     }

@@ -4,7 +4,7 @@ import re
 
 from .. import register, httpclient as hc
 from ..models import Job
-from ..normalize import classify_text, parse_salary, sector_of
+from ..normalize import classify_hiring_channel, classify_text, detect_gross_status, parse_salary_strict, sector_of
 
 API = "https://empleo.lidl.es/api/v1/search"
 WEB = "https://empleo.lidl.es"
@@ -54,11 +54,19 @@ def run(con, *, pages: int = 14, detail_budget: int = 0, budget: int | None = No
                 city = name.split("/")[0].strip().split(",")[0][:40] if name else ""
             province = city
             salary_val = (j.get("salaryValue") or "").strip()
-            # salaryNote adds context but salaryValue already has range
-            hourly, salary_text = parse_salary(salary_val)
-            # fallback: try combining with salaryNote if needed (already handled via parse)
-            if not hourly and salary_val:
-                hourly, salary_text = parse_salary(salary_val + " anual")
+            salary_note = (j.get("salaryNote") or "").strip()
+            parsed = parse_salary_strict(f"{salary_val} {salary_note}".strip())
+            hourly = parsed["hourly"]
+            salary_text = parsed["salary_text"] or salary_val
+            salary_kind = parsed["salary_kind"]
+            gross_status = parsed["gross_status"]
+            salary_basis = parsed["salary_basis"]
+            if salary_val and salary_kind == "unknown":
+                salary_kind = "estimated"
+                gross_status = detect_gross_status(f"{salary_val} {salary_note}")
+                if gross_status == "unknown":
+                    gross_status = "unspecified"
+                salary_basis = "published_annual_unverified_hours"
             # detalle URL
             url = j.get("jobDetailUrl") or j.get("recruitingUrl") or ""
             if not url:
@@ -80,6 +88,8 @@ def run(con, *, pages: int = 14, detail_budget: int = 0, budget: int | None = No
             job = Job(source=NAME, url=url, title=title, company=company,
                       city=city.title()[:40], province=province.title()[:40],
                       sector=sector, salary_text=salary_text, hourly=hourly,
+                      salary_kind=salary_kind, gross_status=gross_status, salary_basis=salary_basis,
+                      hiring_channel=classify_hiring_channel(NAME, company, True),
                       housing=housing, food=food, direct=True,
                       posted_at=posted, text=desc[:1500])
             # dedupe by URL within this run (Lidl IDs are unique via requisitionId but URL dedupe suffices)

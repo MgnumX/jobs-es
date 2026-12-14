@@ -9,7 +9,7 @@ import time
 
 from .. import register, httpclient as hc
 from ..models import Job
-from ..normalize import classify_text, is_ett, parse_salary, sector_of
+from ..normalize import classify_hiring_channel, classify_text, is_ett, parse_salary_strict, sector_of
 
 BASE = "https://www.randstad.es/candidatos/ofertas-empleo"
 
@@ -156,6 +156,8 @@ def run(con, *, detail_budget: int = 100, **_) -> tuple[list[Job], str]:
             source="randstad", url=o["url"], title=o["title"].strip(),
             company="Randstad", city="Zaragoza", province="Zaragoza",
             sector="logistica", salary_text=o["salary_text"],
+            salary_kind="unknown", gross_status="unknown",
+            hiring_channel=classify_hiring_channel("randstad", "Randstad", False),
             posted_at=posted, direct=False,
         ))
 
@@ -167,10 +169,12 @@ def run(con, *, detail_budget: int = 100, **_) -> tuple[list[Job], str]:
     for j in fresh[:detail_budget]:
         # Parsear salario del listado
         if j.salary_text:
-            sal, sal_txt = parse_salary(j.salary_text)
-            if sal:
-                j.hourly = sal
-                j.salary_text = sal_txt
+            p = parse_salary_strict(j.salary_text)
+            j.hourly = p["hourly"]
+            j.salary_text = p["salary_text"] or j.salary_text
+            j.salary_kind = p["salary_kind"]
+            j.gross_status = p["gross_status"]
+            j.salary_basis = p["salary_basis"]
 
         # Texto del detalle para clasificar
         text = _detail_text(j.url)
@@ -179,9 +183,13 @@ def run(con, *, detail_budget: int = 100, **_) -> tuple[list[Job], str]:
             h, f = classify_text(desc)
             j.housing, j.food = h, f
             if not j.hourly:
-                sal2, sal_txt2 = parse_salary(desc)
-                if sal2:
-                    j.hourly, j.salary_text = sal2, sal_txt2
+                p2 = parse_salary_strict(desc)
+                if p2["salary_text"] or p2["hourly"] is not None:
+                    j.hourly = p2["hourly"]
+                    j.salary_text = p2["salary_text"]
+                    j.salary_kind = p2["salary_kind"]
+                    j.gross_status = p2["gross_status"]
+                    j.salary_basis = p2["salary_basis"]
             j.text = desc[:1500]
 
         kept += 1

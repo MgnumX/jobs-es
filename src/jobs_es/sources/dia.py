@@ -3,7 +3,7 @@ import re
 
 from .. import register, httpclient as hc
 from ..models import Job
-from ..normalize import classify_text, parse_salary, sector_of
+from ..normalize import classify_hiring_channel, classify_text, parse_salary_strict, sector_of
 
 FEED = "https://empleo.dia.es/jobs.json"
 
@@ -35,7 +35,7 @@ def run(con, **_) -> tuple[list[Job], str]:
             if not url_job:
                 continue
             h, f = classify_text(text)
-            sal, sal_txt = parse_salary(text)
+            parsed = parse_salary_strict(text)
             # city from _jobposting if available
             jp = item.get("_jobposting") or {}
             city = ""
@@ -51,7 +51,10 @@ def run(con, **_) -> tuple[list[Job], str]:
                             break
             jobs.append(Job(source="dia", url=url_job, title=title, company="DIA España",
                             city=city.title()[:40], province=city.title()[:40],
-                            sector="logistica", salary_text=sal_txt, hourly=sal,
+                            sector="logistica", salary_text=parsed["salary_text"], hourly=parsed["hourly"],
+                            salary_kind=parsed["salary_kind"], gross_status=parsed["gross_status"],
+                            salary_basis=parsed["salary_basis"],
+                            hiring_channel=classify_hiring_channel("dia", "DIA España", True),
                             housing=h, food=f, direct=True,
                             posted_at=(item.get("date_published") or "")[:10],
                             text=text[:1500]))

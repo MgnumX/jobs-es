@@ -7,7 +7,7 @@ from urllib.parse import urljoin, urlsplit
 
 from .. import httpclient as hc, register, report
 from ..models import Job
-from ..normalize import _PRICE_KILL, _num, classify_text, sector_of
+from ..normalize import _PRICE_KILL, _num, classify_hiring_channel, classify_text, sector_of
 
 NAME = "mashumanos"
 LIST = "https://mashumanos.es/ofertas-empleo/"
@@ -111,10 +111,15 @@ def parse_detail(url: str, html: str) -> Job | None:
     location = re.search(r"(?:ubicaci[oó]n|localidad)\s*:\s*([^.;\n]+)", text, re.I)
     city = location.group(1).strip() if location else ""
     housing, food = classify_text(text)
+    s_kind = "published_hourly" if ("hora" in salary_text.lower() or "/h" in salary_text.lower()) else "calculated_verified"
     return Job(
         source=NAME, url=url, title=title[:120], company="Más Humanos ETT",
         city=city, province="", sector=sector_of(title, text),
-        salary_text=salary_text, hourly=salary, housing=housing, food=food,
+        salary_text=salary_text, hourly=salary,
+        salary_kind=s_kind, gross_status="confirmed_gross",
+        salary_basis="mashumanos_gross_parser",
+        hiring_channel=classify_hiring_channel(NAME, "Más Humanos ETT", False),
+        housing=housing, food=food,
         direct=False, posted_at=_posted(text), text=text[:1500],
     )
 

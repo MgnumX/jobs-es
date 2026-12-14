@@ -76,5 +76,6 @@ def normalize_source_info(
     expected = min_expected(name)
     if expected and int(info.get("listed", 0)) < expected:
         add_warning(info, "below_expected_minimum")
+    info["has_results"] = int(info.get("listed", 0)) > 0
 
     return info
