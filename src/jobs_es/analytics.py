@@ -52,6 +52,7 @@ def build_snapshot(jobs: list[dict], report: dict | None = None, *, git_sha: str
     n_active = len(jobs)
 
     by_kind = Counter(j.get("salary_kind") or "unknown" for j in jobs)
+    by_state = Counter(j.get("salary_state") or "no_salary_extracted" for j in jobs)
     by_gross = Counter(j.get("gross_status") or "unknown" for j in jobs)
     by_channel = Counter(j.get("hiring_channel") or "unknown" for j in jobs)
     by_source = Counter(j.get("source") or "unknown" for j in jobs)
@@ -61,6 +62,7 @@ def build_snapshot(jobs: list[dict], report: dict | None = None, *, git_sha: str
     # Strict arithmetic reconciliation (Amendment 7)
     for label, counts in (
         ("salary_kind", by_kind),
+        ("salary_state", by_state),
         ("gross_status", by_gross),
         ("hiring_channel", by_channel),
         ("source", by_source),
@@ -149,6 +151,9 @@ def build_snapshot(jobs: list[dict], report: dict | None = None, *, git_sha: str
         "reconciliation": {
             "n_active": n_active,
             "by_salary_kind": dict(sorted(by_kind.items())),
+            "by_salary_state": dict(sorted(by_state.items())),
+            "pending_revalidation_count": by_state.get("pending_revalidation", 0),
+            "no_salary_text_count": sum(1 for j in jobs if not (j.get("salary_text") or "").strip()),
             "by_gross_status": dict(sorted(by_gross.items())),
             "by_hiring_channel": dict(sorted(by_channel.items())),
             "by_sector": dict(sorted(by_sector.items())),
@@ -183,11 +188,13 @@ def render_transparency_svg(snapshot: dict) -> str:
 
     w, h = 920, 170 + len(rows) * 54
     bar_x, bar_w = 220, 490
+    pending_n = snapshot["reconciliation"].get("pending_revalidation_count", 0)
+    ver_n = snapshot["verified_hourly_summary"]["n_verified_non_net"]
     lines = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">',
         '<rect width="100%" height="100%" fill="#0E1318" rx="14"/>',
-        '<text x="40" y="48" fill="#F2EFE9" font-family="Georgia,serif" font-size="28">Transparencia salarial horaria en España (jobs-es)</text>',
-        f'<text x="40" y="76" fill="#93A0AE" font-family="sans-serif" font-size="14">Ofertas activas con €/h verificable sin asumir 175h/mes · n={snapshot["reconciliation"]["n_active"]} activas · SHA {escape(snapshot["git_sha"])}</text>',
+        '<text x="40" y="48" fill="#F2EFE9" font-family="Georgia,serif" font-size="25">Cobertura salarial horaria verificable en nuestra muestra (jobs-es)</text>',
+        f'<text x="40" y="76" fill="#93A0AE" font-family="sans-serif" font-size="14">Verificadas: {ver_n}/{snapshot["reconciliation"]["n_active"]} · Pendientes de revalidación: {pending_n} · SHA {escape(snapshot["git_sha"])}</text>',
         '<line x1="40" y1="96" x2="880" y2="96" stroke="#26313D" stroke-width="1"/>',
     ]
     for i, (src, n_tot, n_ver, pct) in enumerate(rows):

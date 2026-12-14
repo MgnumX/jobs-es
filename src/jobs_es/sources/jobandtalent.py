@@ -4,7 +4,7 @@ import unicodedata
 
 from .. import register, httpclient as hc
 from ..models import Job
-from ..normalize import classify_hiring_channel, classify_text, period_hourly, sector_of
+from ..normalize import classify_hiring_channel, classify_text, parse_salary_strict, period_hourly, sector_of
 
 API = "https://jobs.jobandtalent.com/job_opportunities"
 HDRS = {"Accept": "application/json", "Content-Type": "application/json",
@@ -106,5 +106,42 @@ def run(con, *, detail_budget: int = 200, **_) -> tuple[list[Job], str]:
                     empty_provs += 1
                 break
             page += 1
-    return list(jobs.values()), (f"{len(jobs)} ofertas via API "
-                                 f"({pages_hit} páginas, {empty_provs} provincias vacías)")
+    out = list(jobs.values())
+    refreshed_ids = {j.id for j in out}
+    if con is not None:
+        from ..db import mark_revalidation_checked, pending_revalidation_rows
+        reval_checked = 0
+        for r in pending_revalidation_rows(con, "jobandtalent", limit=min(detail_budget, 200)):
+            if r["id"] in refreshed_ids:
+                continue
+            reval_checked += 1
+            try:
+                resp = hc.get(r["url"], source="jobandtalent", retries=0)
+                parsed = parse_salary_strict(hc.strip_tags(resp.text))
+            except Exception:
+                mark_revalidation_checked(con, r["id"], "revalidation_listing_unavailable_or_unverified")
+                continue
+            if parsed["salary_kind"] in {"published_hourly", "calculated_verified"} and parsed["hourly"] is not None:
+                out.append(Job(
+                    source="jobandtalent",
+                    url=r["url"],
+                    title=r.get("title") or "",
+                    company=r.get("company") or "",
+                    city=r.get("city") or "",
+                    province=r.get("province") or "",
+                    sector=r.get("sector") or "logistica",
+                    salary_text=parsed["salary_text"],
+                    hourly=parsed["hourly"],
+                    salary_kind=parsed["salary_kind"],
+                    gross_status=parsed["gross_status"],
+                    salary_basis=parsed["salary_basis"],
+                    hiring_channel="ett",
+                    housing=bool(r.get("housing")),
+                    food=bool(r.get("food")),
+                    direct=False,
+                    posted_at=r.get("posted_at") or "",
+                ))
+            else:
+                mark_revalidation_checked(con, r["id"], "revalidation_listing_unavailable_or_unverified")
+    return out, (f"{len(jobs)} ofertas via API "
+                 f"({pages_hit} páginas, {empty_provs} provincias vacías)")

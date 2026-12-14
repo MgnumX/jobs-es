@@ -503,7 +503,23 @@ def build(rows: list[dict], history_rows: list[dict] | None = None) -> Path:
             est = eff
             score = quality(eff, city, province) if eff else None
             if not s_kind:
-                s_kind = "estimated" if (est is not None or (r.get("salary_text") or "").strip()) else "unknown"
+                if (r.get("salary_text") or "").strip():
+                    s_kind = "estimated"
+                elif r.get("source") == "amazon":
+                    s_kind = "estimated"
+                else:
+                    s_kind = "unknown"
+        raw_st = (r.get("salary_text") or "").strip()
+        if is_verified:
+            s_state = "verified_hourly"
+        elif r.get("salary_basis") == "legacy_invalidated_missing_evidence":
+            s_state = "pending_revalidation"
+        elif raw_st and not raw_st.startswith("~"):
+            s_state = "published_non_hourly"
+        elif s_kind == "estimated" and est is not None:
+            s_state = "internal_estimate_only"
+        else:
+            s_state = "no_salary_extracted"
         h_channel = r.get("hiring_channel") or classify_hiring_channel(
             r.get("source") or "", r.get("company") or "", bool(r.get("direct"))
         )
@@ -520,6 +536,7 @@ def build(rows: list[dict], history_rows: list[dict] | None = None) -> Path:
             "seen": (r["first_seen"] or "")[:10],
             "hourly": hourly_val,
             "salary_kind": s_kind,
+            "salary_state": s_state,
             "gross_status": g_status,
             "salary_basis": r.get("salary_basis") or "",
             "rent_scope": rinfo["scope"],
