@@ -64,6 +64,11 @@ def test_rent_of_empty_city_uses_default_rent_not_madrid():
     assert rent_of("Madrid") == 550
 
 
+def test_rent_of_metro_and_province_fallback():
+    assert rent_of("Getafe", "Madrid") == 480
+    assert rent_of("PuebloInexistente", "Barcelona") == 500
+
+
 def test_extract_city_from_title():
     assert extract_city_from_title("Operario/a De Logística – Montblanc") == "Montblanc"
     assert extract_city_from_title("Administrativo Logístico Castellón — Contrato Indefinido") == "Castellón"

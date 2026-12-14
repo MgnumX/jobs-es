@@ -9,7 +9,7 @@ Multi-source Spanish job aggregator focused on **hourly gross pay**, **housing/f
 
 ## Why it exists
 
-Spanish job boards hide hourly gross pay behind vague monthly ranges, mix direct employers with temp agencies (ETT), and never tell you whether a salary actually beats local rent. `jobs-es` normalizes pay across 10 sources into gross `€/h` (without guessing missing hours or pays), flags housing/meals/direct-hire offers, scores each offer against local room rent, and outputs a zero-dependency `jobs_es.html`.
+Spanish job boards hide hourly gross pay behind vague monthly ranges, mix direct employers with temp agencies (ETT), and never tell you whether a salary covers local room rent. `jobs-es` normalizes pay across 10 sources into gross `€/h` (without guessing missing hours or pays), flags housing/meals/direct-hire offers, scores each offer with an indicative room-rent ratio, and outputs a zero-dependency `jobs_es.html`.
 
 ## Quickstart
 
@@ -68,4 +68,4 @@ Audited with the official Cloudflare `security-audit` skill (`cloudflare/securit
 uv run pytest -v
 ```
 
-All 103 tests run offline against local fixtures with zero live network calls.
+All 110 tests run offline against local fixtures with zero live network calls.

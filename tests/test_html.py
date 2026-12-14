@@ -183,3 +183,14 @@ def test_refresh_active_anchor_to_latest():
     dbmod.refresh_active(con, days=14, anchor_to_latest=True)
     active_ids = [r["id"] for r in con.execute("SELECT id FROM jobs WHERE active=1")]
     assert active_ids == ["new1"]
+
+
+def test_build_includes_methodology_and_open_graph(tmp_path, monkeypatch):
+    monkeypatch.setattr(html, "OUT", tmp_path / "jobs.html")
+    monkeypatch.setattr(html, "REPORT_PATH", tmp_path / "report.json")
+
+    page = html.build([]).read_text(encoding="utf-8")
+
+    assert 'id="methodology"' in page
+    assert 'property="og:image"' in page
+    assert "https://mgnumx.github.io/work/jobs-es/" in page

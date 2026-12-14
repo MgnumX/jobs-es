@@ -380,17 +380,23 @@ CITY_RENT = {
     "burgos": 300, "leon": 280, "león": 280, "vitoria": 380,
     "san sebastian": 500, "san sebastián": 500, "menorca": 450,
     "mahon": 450, "maó": 450, "eivissa": 700,
+    "getafe": 480, "coslada": 480, "san fernando de henares": 480,
+    "alcala de henares": 450, "alcalá de henares": 450,
+    "el prat de llobregat": 480, "montcada i reixac": 460,
+    "rubi": 450, "rubí": 450, "sabadell": 450, "terrassa": 450,
+    "martorell": 420, "picassent": 360,
 }
 DEFAULT_RENT = 350
 
 
-def rent_of(city: str) -> int:
-    c = (city or "").lower().strip()
-    if not c:
-        return DEFAULT_RENT
-    for k, v in CITY_RENT.items():
-        if k in c or (len(c) >= 3 and c in k):
-            return v
+def rent_of(city: str, province: str = "") -> int:
+    for candidate in (city, province):
+        c = (candidate or "").lower().strip()
+        if not c:
+            continue
+        for k, v in CITY_RENT.items():
+            if k in c or (len(c) >= 3 and c in k):
+                return v
     return DEFAULT_RENT
 
 
@@ -457,9 +463,9 @@ def extract_city_from_title(title: str) -> str:
     return ""
 
 
-def quality(hourly: float, city: str) -> float:
+def quality(hourly: float, city: str, province: str = "") -> float:
     """Ratio €/h trabajado ÷ €/h de habitación. >3 = buena calidad-precio."""
-    rent_hourly = rent_of(city) / 175
+    rent_hourly = rent_of(city, province) / 175
     return round(hourly / rent_hourly, 2)
 
 
@@ -503,7 +509,7 @@ def eff_score(r: dict, buckets: dict):
         if not eff:
             return {"hourly_est": None, "eff_hourly": None, "est_src": None, "est_conf": 0.0, "score": None, "hours_to_rent": None}
     city = (r.get("city") or "").strip() or extract_city_from_title(r.get("title") or "")
-    rent = rent_of(city)
+    rent = rent_of(city, r.get("province") or "")
     score = None
     hours_to_rent = None
     if eff and rent:

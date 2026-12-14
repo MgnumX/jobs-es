@@ -190,12 +190,15 @@ main{padding:20px 0 64px}
   margin:0 0 6px;letter-spacing:-0.01em;color:var(--ink);
 }
 #monthlySection .note{color:var(--muted);font-size:13.5px;margin:0 0 14px;max-width:74ch}
-#jobandtalentHistory{
+#jobandtalentHistory,#methodology{
   margin-top:36px;padding:16px 20px;
   background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);
 }
-#jobandtalentHistory summary{cursor:pointer;font-size:15px;font-weight:600;color:var(--ink)}
-#jobandtalentHistory .note{color:var(--muted);font-size:13px;margin:8px 0 12px}
+#jobandtalentHistory summary,#methodology summary{cursor:pointer;font-size:15px;font-weight:600;color:var(--ink)}
+#jobandtalentHistory .note,#methodology .note{color:var(--muted);font-size:13px;margin:8px 0 12px}
+#methodology ul{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:13.5px;line-height:1.6}
+#methodology li+li{margin-top:6px}
+#methodology strong{color:var(--ink)}
 #jobandtalentHistory ul{list-style:none;margin:0;padding:0}
 #jobandtalentHistory li{border-top:1px solid var(--line);padding:10px 0;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 #jobandtalentHistory li .score{font-size:13px;color:var(--brass);font-variant-numeric:tabular-nums}
@@ -224,10 +227,11 @@ _BODY = """
   <div class="masthead-grid">
     <div class="masthead-copy">
       <h1>Jobs España</h1>
-      <p class="sub">Salario bruto por hora y poder adquisitivo frente al alquiler local en España.{snapshot_note}</p>
+      <p class="sub">Salario bruto por hora y ratio orientativo frente al alquiler de habitación en España.{snapshot_note}</p>
       <div id="status">{status_line}</div>
       <span class="masthead-links">
         <a class="meta-link" href="https://github.com/MgnumX/jobs-es" target="_blank" rel="noopener noreferrer">Código en GitHub</a>
+        <a class="meta-link" href="https://mgnumx.github.io/work/jobs-es/" target="_blank" rel="noopener noreferrer">Caso de estudio</a>
         <a class="meta-link" href="https://mgnumx.github.io" target="_blank" rel="noopener noreferrer">Por MgnumX</a>
       </span>
     </div>
@@ -272,6 +276,15 @@ _BODY = """
     <div class="count" id="monthlyCount"></div>
     <div id="monthlyList"></div>
   </section>
+  <details id="methodology">
+    <summary>Metodología, fuentes de alquiler y limitaciones</summary>
+    <ul>
+      <li><strong>Ratio × alquiler:</strong> <code>(€/h bruto) ÷ (habitación mensual / 175 h)</code>. Mide cuántas veces cubre el salario bruto por hora el coste por hora equivalente de una habitación en esa ciudad.</li>
+      <li><strong>Referencias de alquiler (enero 2026):</strong> estimaciones orientativas de habitación compartida por ciudad y área metropolitana (p. ej. Madrid 550 €, cinturón sur/este Madrid y Barcelona 450–480 €, Barcelona ciudad 500 €, Valencia 420 €, Zaragoza 320 €, Murcia 280 €; si la oferta no indica ciudad ni provincia se aplica la media orientativa de 350 €/mes).</li>
+      <li><strong>Normalización salarial:</strong> solo entran en el corte verificado ofertas entre <code>7.00</code> y <code>25.00 €/h</code> para evitar divisiones erróneas de media jornada y comisiones infladas. La etiqueta <code>BRUTO NO INDICADO</code> señala importes publicados sin confirmar literalmente «bruto».</li>
+      <li><strong>Limitación:</strong> indicador orientativo en bruto; no descuenta IRPF, cotizaciones a la Seguridad Social ni transporte o manutención.</li>
+    </ul>
+  </details>
   {jobandtalent_history}
   {source_credit}
 </main>
@@ -458,12 +471,12 @@ def build(rows: list[dict], history_rows: list[dict] | None = None) -> Path:
             eff = round(hourly_val, 2)
             est = None
             est_src = ""
-            score = quality(hourly_val, city)
+            score = quality(hourly_val, city, province)
         else:
             r_ctx = {**r, "city": city, "hourly": None}
             eff, est_src = _est(r_ctx)
             est = eff
-            score = quality(eff, city) if eff else None
+            score = quality(eff, city, province) if eff else None
         is_new = (r.get("first_seen") or "")[:10] == today
         if is_new:
             new_today += 1
@@ -562,8 +575,15 @@ def build(rows: list[dict], history_rows: list[dict] | None = None) -> Path:
     )
     OUT.write_text(
         "<!DOCTYPE html>\n<html lang=\"es\"><head>"
-        "<meta charset=\"utf-8\"><title>Jobs España</title>"
+        "<meta charset=\"utf-8\"><title>Jobs España — Salario bruto €/h vs. alquiler local</title>"
         "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+        "<meta name=\"description\" content=\"Ofertas reales en España ordenadas por €/h bruto y ratio frente al coste de una habitación local. Actualización diaria, sin registro.\">"
+        "<meta property=\"og:type\" content=\"website\">"
+        "<meta property=\"og:url\" content=\"https://mgnumx.github.io/jobs-es/\">"
+        "<meta property=\"og:title\" content=\"Jobs España — Salario bruto €/h vs. alquiler local\">"
+        "<meta property=\"og:description\" content=\"Ofertas reales en España ordenadas por €/h bruto y ratio frente al coste de una habitación local. Actualización diaria, sin registro.\">"
+        "<meta property=\"og:image\" content=\"https://mgnumx.github.io/jobs-es/og-preview.png\">"
+        "<meta name=\"twitter:card\" content=\"summary_large_image\">"
         "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">"
         "<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>"
         "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap\">"
