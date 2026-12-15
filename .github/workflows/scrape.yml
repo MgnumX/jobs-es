@@ -3,6 +3,12 @@ on:
   schedule:
     - cron: "17 6 * * *"
   workflow_dispatch:
+    inputs:
+      build_only:
+        description: "Rebuild HTML and snapshot from cached DB without scraping"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -26,7 +32,7 @@ jobs:
           restore-keys: |
             jobs-es-state-${{ github.ref_name }}-
       - run: uv sync --locked
-      - run: uv run jobs-es
+      - run: ${{ inputs.build_only && 'uv run jobs-es --build-only' || 'uv run jobs-es' }}
       - run: uv run python -m jobs_es.analytics
       - name: Commit published report
         run: |

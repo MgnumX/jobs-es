@@ -196,3 +196,14 @@ def test_build_includes_methodology_and_open_graph(tmp_path, monkeypatch):
     assert 'id="methodology"' in page
     assert 'property="og:image"' in page
     assert "https://mgnumx.github.io/work/jobs-es/" in page
+
+
+def test_estimated_salary_displays_inline_label_next_to_figure(tmp_path, monkeypatch):
+    monkeypatch.setattr(html, "OUT", tmp_path / "jobs.html")
+    monkeypatch.setattr(html, "REPORT_PATH", tmp_path / "report.json")
+
+    page = html.build([]).read_text(encoding="utf-8")
+
+    assert 'pay-est-tag">ESTIMADO</span>' in page
+    assert "row${isEst?' is-est':''}" in page
+    assert 'id="kpiMedianLbl"' in page

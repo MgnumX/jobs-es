@@ -182,6 +182,9 @@ main{padding:20px 0 64px}
   flex:0 0 auto;min-width:220px;text-align:right;
   font-variant-numeric:tabular-nums;
 }
+.row.is-est{border-left:2px solid var(--sky);background:rgba(123,170,216,0.035)}
+.row.is-est:hover{background:rgba(123,170,216,0.07)}
+.pay-est-tag{display:inline-flex;align-items:center;vertical-align:middle;margin-right:6px;padding:2px 6px;border-radius:5px;font-size:10px;font-weight:700;letter-spacing:0.04em;background:var(--sky-soft);color:var(--sky);border:1px solid rgba(123,170,216,0.34)}
 .pay-fig{font-size:21px;font-weight:700;color:var(--brass);line-height:1.15;letter-spacing:-0.01em}
 .pay-fig.est{color:var(--sky)}
 .pay-fig.nd{color:var(--faint);font-size:15px;font-weight:600}
@@ -244,7 +247,7 @@ _BODY = """
     </div>
     <div class="kpis" aria-label="Resumen de ofertas visibles">
       <div class="kpi"><span class="kpi-val accent" id="kpiShown">0</span><span class="kpi-lbl">ofertas visibles</span></div>
-      <div class="kpi"><span class="kpi-val" id="kpiMedian">—</span><span class="kpi-lbl">mediana €/h</span></div>
+      <div class="kpi"><span class="kpi-val" id="kpiMedian">—</span><span class="kpi-lbl" id="kpiMedianLbl">mediana €/h</span></div>
       <div class="kpi"><span class="kpi-val" id="kpiTop">—</span><span class="kpi-lbl">máximo €/h</span></div>
     </div>
   </div>
@@ -337,6 +340,7 @@ function render(){
   const pays=rows.map(j=>j.hourly??(state.estimates?j.est:null)).filter(v=>v!=null).sort((a,b)=>a-b);
   $('kpiShown').textContent=String(rows.length);
   $('kpiMedian').textContent=pays.length?pays[Math.floor(pays.length/2)].toFixed(2)+' €':'—';
+  $('kpiMedianLbl').textContent=state.estimates?'mediana €/h (inc. est.)':'mediana €/h';
   $('kpiTop').textContent=pays.length?pays[pays.length-1].toFixed(2)+' €':'—';
   $('list').innerHTML=rows.map(j=>{
     const hous=j.housing||j.hous; const food=j.food; const direct=j.direct; const urgent=j.urgent;
@@ -362,11 +366,12 @@ function render(){
     else if(hc==='intermediary') badges.push('<span class="badge blue">INTERMEDIARIO</span>');
     else badges.push('<span class="badge">CANAL N/D</span>');
     if(urgent) badges.push('<span class="badge urgent">URGENTE</span>');
+    const isEst=!j.hourly&&j.est!=null;
     const payHtml=j.hourly
       ?`<div class="pay-fig">${j.hourly.toFixed(2)} €/h</div>`
-      :j.est?`<div class="pay-fig est" title="Estimación.${j.est_src==='mediana'?' Mediana observada en este rol/ciudad.':' Convenio colectivo.'}">~${j.est.toFixed(2)} €/h</div>`
+      :j.est?`<div class="pay-fig est" title="Estimación orientativa (${esc(j.est_src||'convenio')}). No publicada como tarifa horaria."><span class="pay-est-tag">ESTIMADO</span>~${j.est.toFixed(2)} €/h</div>`
       :`<div class="pay-fig nd">n/d</div>`;
-    return `<article class="row">
+    return `<article class="row${isEst?' is-est':''}">
     <div class="row-main">
       <div class="row-title"><a href="${safeUrl(j.url)}" target="_blank" rel="noopener noreferrer">${esc(j.title)}</a></div>
       <div class="meta"><span>${esc(j.company||'-')}</span> · <span>${esc(j.city||j.province||'España')}</span>
@@ -379,7 +384,7 @@ function render(){
     <div class="row-pay">${payHtml}
       ${j.score?`<div class="pay-ratio${j.score>=3?' good':''}">x${j.score} alquiler local</div>`:''}
       ${j.salary_text?`<div class="pay-raw">${esc(j.salary_text)}</div>`:''}
-      ${j.est&&!j.hourly?`<div class="pay-raw">${esc(j.est_src)}</div>`:''}</div>
+      ${isEst?`<div class="pay-raw">Estimación · ${esc(j.est_src||'orientativa')}</div>`:''}</div>
   </article>`}).join('')||'<div class="empty">Sin ofertas con estos filtros. Prueba a bajar el mínimo €/h o pulsar «Ver todas».</div>';
   const monthly=JOBS.filter(j=>{
     if(!j.monthly_gross_unverified)return false;
