@@ -69,4 +69,4 @@ Audited with the official Cloudflare `security-audit` skill (`cloudflare/securit
 uv run pytest -v
 ```
 
-All 120 tests run offline against local fixtures with zero live network calls.
+All 121 tests run offline against local fixtures with zero live network calls.
