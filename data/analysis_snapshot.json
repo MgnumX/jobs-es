@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-19T15:02:56.518037+00:00",
-  "git_sha": "12d0efc",
+  "generated_at": "2026-12-19T19:10:56.710213+00:00",
+  "git_sha": "f953524",
   "active_window_days": 14,
   "sources": {
     "registered": [
@@ -37,55 +37,55 @@
     "in_active_db": {
       "amazon": 117,
       "dia": 11,
-      "jobandtalent": 454,
+      "jobandtalent": 457,
       "jobeka": 428,
       "lidl": 20,
       "mercadona": 75
     }
   },
   "reconciliation": {
-    "n_active": 1105,
+    "n_active": 1108,
     "by_salary_kind": {
       "calculated_verified": 1,
       "estimated": 303,
       "published_hourly": 183,
-      "unknown": 618
+      "unknown": 621
     },
     "by_salary_state": {
       "internal_estimate_only": 97,
-      "no_salary_extracted": 618,
+      "no_salary_extracted": 621,
       "pending_revalidation": 35,
       "published_non_hourly": 171,
       "verified_hourly": 184
     },
     "pending_revalidation_count": 35,
-    "no_salary_text_count": 715,
+    "no_salary_text_count": 718,
     "by_gross_status": {
       "confirmed_gross": 31,
-      "unknown": 715,
+      "unknown": 718,
       "unspecified": 359
     },
     "by_hiring_channel": {
       "direct": 223,
-      "ett": 454,
+      "ett": 457,
       "intermediary": 428
     },
     "by_sector": {
       "comercio": 80,
       "industria": 2,
-      "logistica": 1001,
+      "logistica": 1004,
       "otros": 22
     },
     "by_rent_scope": {
       "generic_fallback": 443,
       "metro": 151,
-      "municipality": 304,
-      "province": 207
+      "municipality": 305,
+      "province": 209
     }
   },
   "verified_hourly_summary": {
     "n_verified_non_net": 184,
-    "coverage_pct": 16.7,
+    "coverage_pct": 16.6,
     "confirmed_gross": {
       "n": 17,
       "median": 10.0,
@@ -136,9 +136,9 @@
       }
     },
     "jobandtalent": {
-      "n_active": 454,
+      "n_active": 457,
       "n_verified_hourly": 131,
-      "coverage_pct": 28.9,
+      "coverage_pct": 28.7,
       "confirmed_gross": {
         "n": 12,
         "median": 10.0,
@@ -223,9 +223,9 @@
       }
     },
     "ett": {
-      "n_active": 454,
+      "n_active": 457,
       "n_verified_hourly": 131,
-      "coverage_pct": 28.9,
+      "coverage_pct": 28.7,
       "confirmed_gross": {
         "n": 12,
         "median": 10.0,
