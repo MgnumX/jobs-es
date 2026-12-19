@@ -1,0 +1,65 @@
+{
+ "ts": "2026-12-19T06:03:03+00:00",
+ "rows": 5052,
+ "unique_ids": 4771,
+ "seed": 42,
+ "runs": 7,
+ "env": "AMD Ryzen 7 5825U with Radeon Graphics | python 3.13.14 | sqlite 3.53.1",
+ "identical_fresh_db_per_run": true,
+ "alternating_order": true,
+ "timed_region": "DB import only; row dicts precomputed outside",
+ "results": {
+  "old_per_row_upsert": {
+   "median_s": 0.079703123001309,
+   "min_s": 0.0758995349988254,
+   "max_s": 0.08342038699993282,
+   "stdev_s": 0.002805057388722493,
+   "all_s": [
+    0.0759,
+    0.079944,
+    0.078508,
+    0.08342,
+    0.082668,
+    0.076736,
+    0.079703
+   ],
+   "median_ms_per_row": 0.016705747851877804,
+   "median_us_per_row": 16.705747851877803
+  },
+  "new_upsert_many_first_load": {
+   "median_s": 0.056118362001143396,
+   "min_s": 0.0465951429996494,
+   "max_s": 0.07443927999884181,
+   "stdev_s": 0.008684124541449343,
+   "all_s": [
+    0.058499,
+    0.056118,
+    0.074439,
+    0.046595,
+    0.057942,
+    0.053201,
+    0.052336
+   ],
+   "median_ms_per_row": 0.011762389855615887,
+   "median_us_per_row": 11.762389855615888
+  },
+  "new_reimport_existing_only": {
+   "median_s": 0.07644821199937724,
+   "min_s": 0.0708075029997417,
+   "max_s": 0.09266304999982822,
+   "stdev_s": 0.007341249678476942,
+   "all_s": [
+    0.083832,
+    0.07461,
+    0.075028,
+    0.081247,
+    0.092663,
+    0.076448,
+    0.070808
+   ],
+   "median_ms_per_row": 0.015132266824896523,
+   "median_us_per_row": 15.132266824896524
+  },
+  "speedup_old_to_new": 1.4202681646282738
+ }
+}
