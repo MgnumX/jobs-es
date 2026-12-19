@@ -7,3 +7,4 @@ data/fetch_log.jsonl*
 .pytest_cache/
 .opencode/
 worker/node_modules/
+worker/worker-configuration.d.ts
