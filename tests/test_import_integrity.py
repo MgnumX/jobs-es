@@ -130,6 +130,52 @@ def test_salaries_untouched(fresh_db):
     assert first_pass == _all(fresh_db), "el reimport alteró la DB (drift)"
 
 
+def test_reimport_duplicate_evidence_clear_matches_per_row(tmp_path, monkeypatch):
+    """REGRESIÓN F1 (revisión ciega 2026-12-19): reimportar con un duplicado
+    intra-lote de un id YA EXISTENTE, donde la 1a ocurrencia (evidence:
+    salary_kind set) limpia salary_text y la 2a (sin evidence) lo rellena.
+
+    La ruta por fila re-SELECTea por ocurrencia y ve el texto limpiado ->
+    rellena. La ruta por lote NO debe mergear contra el snapshot pre-loop
+    (ahí el texto aún aparece truthy -> nunca rellena -> divergencia)."""
+    from dataclasses import replace
+    base = build_jobs(40, seed=3)[0]
+    j1 = replace(base, url="https://x.test/a/?fbclid=1", salary_text="",
+                 hourly=13.2, salary_kind="published_hourly",
+                 gross_status="confirmed_gross")
+    j2 = replace(base, url="https://x.test/a/?fbclid=2",
+                 salary_text="13.500€ brutos/año", hourly=None,
+                 salary_kind="", gross_status="unspecified")
+    r1, r2 = j1.row(), j2.row()
+    assert r1["id"] == r2["id"], "fixture rota: misma url canónica => mismo id"
+    rid = r1["id"]
+
+    con_ref = _conn_at(tmp_path / "ref.db", monkeypatch)
+    con_new = _conn_at(tmp_path / "new.db", monkeypatch)
+    # estado inicial compartido: las dos ocurrencias importadas (1a carga)
+    for r in (r1, r2):
+        dbmod.upsert(con_ref, r, now=NOW)
+    con_ref.commit()
+    dbmod.upsert_many(con_new, [r1, r2], now=NOW)
+    con_new.commit()
+    assert _all(con_ref)[rid]["salary_text"] == "13.500€ brutos/año"
+
+    # reimport de [r1, r2]: por fila (referencia) vs por lote
+    for r in (r1, r2):
+        dbmod.upsert(con_ref, r, now=NOW)
+    con_ref.commit()
+    dbmod.upsert_many(con_new, [r1, r2], now=NOW)
+    con_new.commit()
+
+    ref_row, new_row = _all(con_ref)[rid], _all(con_new)[rid]
+    assert new_row["salary_text"] == ref_row["salary_text"], (
+        f"F1: lote mergeó contra snapshot viejo — ref={ref_row['salary_text']!r} "
+        f"new={new_row['salary_text']!r}")
+    assert _all(con_ref) == _all(con_new), "F1: divergencia más allá de salary_text"
+    con_ref.close()
+    con_new.close()
+
+
 def test_evidence_rule_preserved(fresh_db):
     """La regla documentada sigue viva: feinaactiva/amazon reemplazan hourly
     anterior (asunción) con la evidencia actual, incluso con reimport."""

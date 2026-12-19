@@ -177,10 +177,18 @@ def upsert_many(con: sqlite3.Connection, rows: list, *, now: str | None = None) 
         now = datetime.now().isoformat(timespec="seconds")
     old = _existing_map(con, (r["id"] for r in rows))
     queued = {}
+    updated_in_batch = set()
     n_existing = 0
     for row in rows:
         rid = row["id"]
         cur_old = old.get(rid)
+        if cur_old is not None and rid in updated_in_batch:
+            # F1 (revisión ciega 2026-12-19): ocurrencia posterior de un id ya
+            # UPDATEado en este lote — el merge debe contra el estado ACTUAL, no
+            # el snapshot pre-loop (la ruta por fila re-SELECTea siempre y ve el
+            # efecto de la UPDATE anterior). Duplicados son raros: el SELECT
+            # extra no cuesta nada en la ruta común.
+            cur_old = con.execute("SELECT * FROM jobs WHERE id=?", (rid,)).fetchone()
         if cur_old is not None:
             n_existing += 1
             updates = _merge_updates(row, cur_old, now)
@@ -188,6 +196,7 @@ def upsert_many(con: sqlite3.Connection, rows: list, *, now: str | None = None) 
                 sets = ",".join(f"{c}=?" for c in updates)
                 con.execute(f"UPDATE jobs SET {sets} WHERE id=?",
                             [*updates.values(), rid])
+                updated_in_batch.add(rid)
         elif rid in queued:
             # duplicado intra-lote: la ruta por fila lo vería como existing;
             # se mergea en la fila encolada para que el INSERT final coincida.
