@@ -1,5 +1,6 @@
 import json
 import sqlite3
+from datetime import datetime
 from pathlib import Path
 
 DB_PATH = Path(__file__).resolve().parents[2] / "data" / "jobs.db"
@@ -8,6 +9,10 @@ _COLS = ("id source title company city province sector url salary_text hourly "
          "salary_kind gross_status salary_basis hiring_channel "
          "housing food direct urgent posted_at first_seen last_seen hourly_est est_src "
          "active canonical_url dedupe_key hourly_low hourly_high eff_hourly score score_src est_conf hours_to_rent").split()
+
+# Pre-construido una vez: antes se formateaba este string en cada fila insertada.
+_INSERT_SQL = (f"INSERT INTO jobs ({','.join(_COLS)}) "
+               f"VALUES ({','.join('?' * len(_COLS))})")
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (
@@ -101,19 +106,11 @@ def refresh_active(con: sqlite3.Connection, days: int = 14, *, anchor_to_latest:
     con.commit()
 
 
-def upsert(con: sqlite3.Connection, row: dict) -> bool:
-    """True si es nueva. Actualiza last_seen y enriquece campos vacíos, mantiene active=1."""
-    cur = con.execute("SELECT * FROM jobs WHERE id=?", (row["id"],))
-    old = cur.fetchone()
-    now = __import__("datetime").datetime.now().isoformat(timespec="seconds")
-    if not old:
-        row = {**row, "first_seen": now, "last_seen": now, "active": 1}
-        # ensure all cols present
-        con.execute(
-            f"INSERT INTO jobs ({','.join(_COLS)}) VALUES ({','.join('?' * len(_COLS))})",
-            [row.get(c) for c in _COLS])
-        return True
-    # merge: rellena huecos que la primera pasada no tuvo (p.ej. salario)
+def _merge_updates(row: dict, old, now: str) -> dict:
+    """Merge de fila existente: rellena huecos, aplica la regla de evidencia de
+    feinaactiva/amazon, marca last_seen/active. Extraída verbatim del cuerpo de
+    upsert() para que la ruta por lotes comparta EXACTAMENTE la misma semántica.
+    `old` puede ser sqlite3.Row o dict (ambos soportan old[cols])."""
     updates = {}
     for c in _COLS:
         nv = row.get(c)
@@ -128,11 +125,86 @@ def upsert(con: sqlite3.Connection, row: dict) -> bool:
                 updates[k] = row.get(k)
     updates["last_seen"] = now
     updates["active"] = 1
+    return updates
+
+
+def _existing_map(con: sqlite3.Connection, ids) -> dict:
+    """SELECT * por chunks de 500 (mismo patrón que known_ids): 1 consulta por
+    chunk en vez de N SELECTs por fila."""
+    out = {}
+    id_list = list(ids)
+    for i in range(0, len(id_list), 500):
+        chunk = id_list[i:i + 500]
+        q = ",".join("?" * len(chunk))
+        for r in con.execute(f"SELECT * FROM jobs WHERE id IN ({q})", chunk):
+            out[r["id"]] = r
+    return out
+
+
+def upsert(con: sqlite3.Connection, row: dict, *, now: str | None = None) -> bool:
+    """True si es nueva. Actualiza last_seen y enriquece campos vacíos, mantiene active=1.
+    `now` inyectable solo para tests de paridad; por defecto igual que siempre."""
+    cur = con.execute("SELECT * FROM jobs WHERE id=?", (row["id"],))
+    old = cur.fetchone()
+    if now is None:
+        now = datetime.now().isoformat(timespec="seconds")
+    if not old:
+        row = {**row, "first_seen": now, "last_seen": now, "active": 1}
+        # ensure all cols present
+        con.execute(_INSERT_SQL, [row.get(c) for c in _COLS])
+        return True
+    updates = _merge_updates(row, old, now)
     if updates:
         sets = ",".join(f"{c}=?" for c in updates)
         con.execute(f"UPDATE jobs SET {sets} WHERE id=?",
                     [*updates.values(), row["id"]])
     return False
+
+
+def upsert_many(con: sqlite3.Connection, rows: list, *, now: str | None = None) -> tuple:
+    """Importación por lotes. Devuelve (insertadas, existentes).
+
+    Misma semántica que upsert() fila a fila (mismo _merge_updates, mismo INSERT
+    pre-construido, duplicates intra-lote incluidos), pero:
+    - 1 SELECT por chunk de 500 ids en vez de N SELECTs;
+    - INSERT de nuevas vía executemany (1 statement);
+    - `now` se calcula una vez por lote.
+    No hace commit: el llamador conserva el control de la transacción (como antes).
+    """
+    if not rows:
+        return (0, 0)
+    if now is None:
+        now = datetime.now().isoformat(timespec="seconds")
+    old = _existing_map(con, (r["id"] for r in rows))
+    queued = {}
+    n_existing = 0
+    for row in rows:
+        rid = row["id"]
+        cur_old = old.get(rid)
+        if cur_old is not None:
+            n_existing += 1
+            updates = _merge_updates(row, cur_old, now)
+            if updates:
+                sets = ",".join(f"{c}=?" for c in updates)
+                con.execute(f"UPDATE jobs SET {sets} WHERE id=?",
+                            [*updates.values(), rid])
+        elif rid in queued:
+            # duplicado intra-lote: la ruta por fila lo vería como existing;
+            # se mergea en la fila encolada para que el INSERT final coincida.
+            n_existing += 1
+            q = queued[rid]
+            for c, v in _merge_updates(row, q, now).items():
+                q[c] = v
+        else:
+            q = {c: row.get(c) for c in _COLS}
+            q["first_seen"] = now
+            q["last_seen"] = now
+            q["active"] = 1
+            queued[rid] = q
+    new_rows = list(queued.values())
+    if new_rows:
+        con.executemany(_INSERT_SQL, [[r.get(c) for c in _COLS] for r in new_rows])
+    return (len(new_rows), n_existing)
 
 
 def invalidate_unverified_legacy(con: sqlite3.Connection) -> int:

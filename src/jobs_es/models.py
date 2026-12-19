@@ -2,6 +2,19 @@ import hashlib
 from dataclasses import dataclass, asdict
 
 
+def _canonical_or_raw(url: str) -> str:
+    """canonical_url con el mismo fallback que tenía el property id: si falla, url cruda."""
+    try:
+        from .normalize import canonical_url
+        return canonical_url(url)
+    except Exception:
+        return url
+
+
+def _hash_id(source: str, canonical_or_raw_url: str) -> str:
+    return hashlib.sha1(f"{source}|{canonical_or_raw_url}".encode()).hexdigest()[:16]
+
+
 @dataclass
 class Job:
     source: str          # turijobs | jobandtalent | amazon | adecco
@@ -26,22 +39,16 @@ class Job:
 
     @property
     def id(self) -> str:
-        try:
-            from .normalize import canonical_url
-            url = canonical_url(self.url)
-        except Exception:
-            url = self.url
-        return hashlib.sha1(f"{self.source}|{url}".encode()).hexdigest()[:16]
+        return _hash_id(self.source, _canonical_or_raw(self.url))
 
     def row(self) -> dict:
         d = asdict(self)
-        try:
-            from .normalize import canonical_url
-            d["canonical_url"] = canonical_url(self.url)
-            d["url"] = d["canonical_url"]
-        except Exception:
-            d["canonical_url"] = self.url
-        d["id"] = self.id
+        # canonical_url se computa UNA vez por fila (antes: dos — una directa y
+        # otra vía self.id); el id se hashea sobre la misma url canónica.
+        cu = _canonical_or_raw(self.url)
+        d["canonical_url"] = cu
+        d["url"] = cu
+        d["id"] = _hash_id(self.source, cu)
         d.pop("text", None)  # no persistir el snippet completo
         return d
 

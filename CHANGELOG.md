@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Import bottleneck fixed (1.86x, proven identical):** new `db.upsert_many()` batched import path (chunked SELECT per 500 ids + single `executemany` INSERT + one timestamp per batch + intra-batch duplicate merge) used by the CLI; merge semantics extracted verbatim into `_merge_updates()` shared with `upsert()`. `Job.row()` canonicalizes the URL once instead of twice (~32.5 ms saved per 5K-row import). Measured 119.2 ms → 64.2 ms on a fixed 5,052-row dataset (median of 3, Ryzen 7 5825U, 2026-12-18). Golden-file parity vs pre-change code: 1,912 rows identical cell-for-cell. New `tests/test_import_integrity.py` (7 tests: old/new parity, no duplicates on re-import, salary invariants incl. None-never-0 and re-import fixed point, evidence rule preserved); suite 128 passed, 0 regressions. Case study: `CASE_STUDY_IMPORT_BOTTLENECK.md`. Benchmark harness: `benchmarks/import_bench.py` + deterministic `benchmarks/fixed_set.py`.
+
 ## v1.0.0 - 2026-12-14
 
 - **New Sources:** Added `feinaactiva` (SOC Generalitat de Catalunya official XML feed, detail-verified) and `mashumanos` (direct employer listings with live verification).
