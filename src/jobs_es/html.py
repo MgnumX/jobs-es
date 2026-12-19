@@ -430,7 +430,6 @@ render();
    Sin auto-reload: los filtros/scroll del visitante se conservan hasta que él decide. */
 (function(){
   const LS_IDS='jobses_seen_ids_v1',LS_TS='jobses_seen_ts_v1';
-  const byUrl={};for(const j of JOBS){if(j.url)byUrl[j.url]=j;}
   const embedIds=new Set(JOBS.map(j=>j.id).filter(Boolean));
   const fmtAge=ms=>{const m=Math.round(ms/60000);return m<1?'ahora mismo':m<60?('hace '+m+' min'):m<1440?('hace '+Math.round(m/60)+' h'):('hace '+Math.round(m/1440)+' d');};
   function paint(d){
@@ -442,7 +441,6 @@ render();
     let newVis=0,newEmb=0;
     if(d&&Array.isArray(d.jobs)){
       const cur=d.jobs.map(x=>x[0]).filter(Boolean);
-      const curSet=new Set(cur);
       if(Array.isArray(prev)){const prevSet=new Set(prev);newVis=cur.filter(id=>!prevSet.has(id)).length;}
       newEmb=cur.filter(id=>!embedIds.has(id)).length;
       try{localStorage.setItem(LS_IDS,JSON.stringify(cur.slice(-6000)));localStorage.setItem(LS_TS,String(Date.now()));}catch(e){}

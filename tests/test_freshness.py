@@ -65,6 +65,24 @@ def test_jobs_index_payload_shape():
                          ["x1", "https://example.org/job/2"]]
 
 
+def test_malicious_id_is_escaped_in_embedded_json(tmp_path, monkeypatch):
+    """Auditoría 2026-12-19: un id con '</script>' no debe cerrar el script embebido.
+    Lo único que cierra el bloque es el </script> legítimo del documento; el del
+    JSON queda escapeado como <\\/script> (un <script> de apertura dentro de un
+    string JSON es inerte para el parser HTML)."""
+    evil = dict(ROW, id='</script><script>alert(1)</script>')
+    page = _build(tmp_path, monkeypatch, [evil])
+    assert page.count("</script>") == 1
+    assert "<\\/script>" in page
+    assert 'id="freshBadge"' in page
+
+
+def test_jobs_index_payload_keeps_id_without_url():
+    """Fila con id y sin url se indexa con url None (el diff por id sigue funcionando)."""
+    p = html.jobs_index_payload([{"id": "x2"}])
+    assert p["jobs"] == [["x2", None]]
+
+
 def test_jobs_index_payload_default_timestamp():
     p = html.jobs_index_payload([])
     assert p["total"] == 0 and p["jobs"] == []
