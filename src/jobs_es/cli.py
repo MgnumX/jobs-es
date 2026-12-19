@@ -10,7 +10,7 @@ from . import DEFAULT_SOURCES, SOURCES, report
 from . import db as dbmod
 from .config import PROFILES, load_config
 from .db import all_rows, connect, upsert
-from .html import build
+from .html import build, jobs_index_payload
 from . import normalize
 from . import sources as _sources  # noqa: F401 — registra las fuentes
 
@@ -174,6 +174,10 @@ def main(argv=None):
         pass
 
     rows = all_rows(con, only_active=True)
+    # Índice vivo para el badge de novedades de la página (lo commitea el scrape
+    # y lo publica Pages como jobs.json; la página lo fetchea con cache-buster).
+    Path("data/jobs.json").write_text(
+        json.dumps(jobs_index_payload(rows), ensure_ascii=False), encoding="utf-8")
     active_urls = {r["url"] for r in rows}
     historical_jobandtalent = [
         dict(r) for r in con.execute(

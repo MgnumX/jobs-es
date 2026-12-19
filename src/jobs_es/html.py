@@ -239,6 +239,7 @@ _BODY = """
       <h1>Jobs España</h1>
       <p class="sub">Salario bruto por hora y ratio orientativo frente al alquiler de habitación en España.{snapshot_note}</p>
       <div id="status">{status_line}</div>
+      <div id="freshBadge" class="note" hidden></div>
       <span class="masthead-links">
         <a class="meta-link" href="https://github.com/MgnumX/jobs-es" target="_blank" rel="noopener noreferrer">Código en GitHub</a>
         <a class="meta-link" href="https://mgnumx.github.io/work/jobs-es/" target="_blank" rel="noopener noreferrer">Caso de estudio</a>
@@ -300,7 +301,7 @@ _BODY = """
   {source_credit}
 </main>
 </div>
-<script>const JOBS={jobs};const STATUS={status_json};{js}</script>
+<script>window.EMBEDDED_AT="{embedded_at}";const JOBS={jobs};const STATUS={status_json};{js}</script>
 """
 
 _JS = r"""
@@ -424,7 +425,52 @@ $('presetAll').addEventListener('click',()=>{
   state.minPay=0;state.unknownGross=true;state.estimates=true;
   $('minPay').value='0';$('unknownGross').checked=true;$('estimates').checked=true;render();});
 render();
+/* freshness: índice vivo jobs.json — edad de datos, nuevas desde la última visita,
+   y aviso cliclable cuando jobs.json es más reciente que los datos embebidos.
+   Sin auto-reload: los filtros/scroll del visitante se conservan hasta que él decide. */
+(function(){
+  const LS_IDS='jobses_seen_ids_v1',LS_TS='jobses_seen_ts_v1';
+  const embedIds=new Set(JOBS.map(j=>j.id).filter(Boolean));
+  const fmtAge=ms=>{const m=Math.round(ms/60000);return m<1?'ahora mismo':m<60?('hace '+m+' min'):m<1440?('hace '+Math.round(m/60)+' h'):('hace '+Math.round(m/1440)+' d');};
+  function paint(d){
+    const el=document.getElementById('freshBadge');if(!el)return;
+    const parts=[];
+    if(d&&d.generated_at){const gen=Date.parse(d.generated_at);if(Number.isFinite(gen))parts.push('Datos '+fmtAge(Date.now()-gen));}
+    let prev=null,prevTs=0;
+    try{prev=JSON.parse(localStorage.getItem(LS_IDS)||'null');prevTs=Number(localStorage.getItem(LS_TS)||0);}catch(e){}
+    let newVis=0,newEmb=0;
+    if(d&&Array.isArray(d.jobs)){
+      const cur=d.jobs.map(x=>x[0]).filter(Boolean);
+      if(Array.isArray(prev)){const prevSet=new Set(prev);newVis=cur.filter(id=>!prevSet.has(id)).length;}
+      newEmb=cur.filter(id=>!embedIds.has(id)).length;
+      try{localStorage.setItem(LS_IDS,JSON.stringify(cur.slice(-6000)));localStorage.setItem(LS_TS,String(Date.now()));}catch(e){}
+    }
+    if(newEmb>0)parts.push('🔄 '+newEmb+' ofertas más nuevas que esta página');
+    if(newVis>0)parts.push('🆕 '+newVis+' nuevas desde tu última visita'+(prevTs?(' ('+fmtAge(Date.now()-prevTs)+')'):''));
+    if(!parts.length){el.hidden=true;return;}
+    el.innerHTML=esc(parts.join(' · '))+(newEmb>0?' · <a href="#" id="freshReload">actualizar</a>':'');
+    el.hidden=false;
+    const a=document.getElementById('freshReload');
+    if(a)a.addEventListener('click',ev=>{ev.preventDefault();location.reload();});
+  }
+  function load(){fetch('jobs.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(paint).catch(()=>{});}
+  load();
+  setInterval(load,5*60*1000);
+})();
 """
+
+
+def jobs_index_payload(rows: list[dict], generated_at: str | None = None) -> dict:
+    """Índice ligero (id+url por oferta activa) para el badge de novedades de la página.
+
+    Se commitea como data/jobs.json en cada scrape; la página lo fetchea con
+    cache-buster y lo compara contra sus datos embebidos y el localStorage.
+    """
+    return {
+        "generated_at": generated_at or dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "total": len(rows),
+        "jobs": [[r.get("id"), r.get("url")] for r in rows if r.get("id")],
+    }
 
 
 def _load_report() -> dict:
@@ -532,6 +578,7 @@ def build(rows: list[dict], history_rows: list[dict] | None = None) -> Path:
         if is_new:
             new_today += 1
         j = {
+            "id": r.get("id") or "",
             "title": title, "url": safe_http_url(r.get("url")), "company": r["company"] or "",
             "city": city, "province": province,
             "sector": r["sector"] or "otros", "source": r["source"],
@@ -633,17 +680,18 @@ def build(rows: list[dict], history_rows: list[dict] | None = None) -> Path:
         source_credit=source_credit,
         jobandtalent_history=jobandtalent_history,
         jobs=json.dumps(jobs, ensure_ascii=False).replace("</", "<\\/"),
+        embedded_at=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         js=_JS,
     )
     OUT.write_text(
         "<!DOCTYPE html>\n<html lang=\"es\"><head>"
         "<meta charset=\"utf-8\"><title>Jobs España — Salario bruto €/h vs. alquiler local</title>"
         "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-        "<meta name=\"description\" content=\"Ofertas reales en España ordenadas por €/h bruto y ratio frente al coste de una habitación local. Actualización diaria, sin registro.\">"
+        "<meta name=\"description\" content=\"Ofertas reales en España ordenadas por €/h bruto y ratio frente al coste de una habitación local. Actualización horaria, sin registro.\">"
         "<meta property=\"og:type\" content=\"website\">"
         "<meta property=\"og:url\" content=\"https://mgnumx.github.io/jobs-es/\">"
         "<meta property=\"og:title\" content=\"Jobs España — Salario bruto €/h vs. alquiler local\">"
-        "<meta property=\"og:description\" content=\"Ofertas reales en España ordenadas por €/h bruto y ratio frente al coste de una habitación local. Actualización diaria, sin registro.\">"
+        "<meta property=\"og:description\" content=\"Ofertas reales en España ordenadas por €/h bruto y ratio frente al coste de una habitación local. Actualización horaria, sin registro.\">"
         "<meta property=\"og:image\" content=\"https://mgnumx.github.io/jobs-es/og-preview.png\">"
         "<meta name=\"twitter:card\" content=\"summary_large_image\">"
         "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">"
