@@ -134,11 +134,7 @@ def main(argv=None):
                             "decision": "kept", "reasons": [],
                         })
 
-                for row in kept:
-                    if dbmod.upsert(con, row.row()):
-                        inserted += 1
-                    else:
-                        existing += 1
+                inserted, existing = dbmod.upsert_many(con, [r.row() for r in kept])
 
                 info = report.normalize_source_info(name, raw_info, kept=len(kept), discarded=discarded)
                 if isinstance(raw_info, dict) and "found" in raw_info:

@@ -1,0 +1,43 @@
+{
+ "ts": "2026-12-19T04:54:23.278436+00:00",
+ "rows": 5052,
+ "unique_ids": 4771,
+ "seed": 42,
+ "runs": 3,
+ "results": {
+  "old": {
+   "mode": "old_per_row_upsert",
+   "median_s": 0.11916438799926254,
+   "all_s": [
+    0.12191672900007688,
+    0.11916438799926254,
+    0.09315816199887195
+   ],
+   "rows_in_db": 4771,
+   "inserted_first_run": 4771
+  },
+  "new": {
+   "mode": "new_upsert_many",
+   "median_s": 0.06419069599905924,
+   "all_s": [
+    0.06419069599905924,
+    0.06521143999998458,
+    0.05664159400112112
+   ],
+   "rows_in_db": 4771,
+   "inserted_first_run": 4771
+  },
+  "reimport": {
+   "mode": "new_reimport_existing_only",
+   "median_s": 0.09684345400091843,
+   "all_s": [
+    0.09684345400091843,
+    0.1024681260005309,
+    0.08137459799945645
+   ],
+   "rows_in_db": 5052,
+   "inserted_first_run": 0
+  }
+ },
+ "speedup_old_to_new": 1.856412150461945
+}
