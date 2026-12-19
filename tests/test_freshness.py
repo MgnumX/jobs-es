@@ -83,6 +83,14 @@ def test_jobs_index_payload_keeps_id_without_url():
     assert p["jobs"] == [["x2", None]]
 
 
+def test_refresh_worker_wiring_degrades_gracefully(tmp_path, monkeypatch):
+    """Fase 2: con el meta refresh-worker vacío (Worker sin deployar), el botón
+    existe pero queda oculto — la página no cambia hasta que el Worker vive."""
+    page = _build(tmp_path, monkeypatch, [])
+    assert '<meta name="refresh-worker" content="">' in page
+    assert '<button id="refreshBtn" class="meta-link" type="button" hidden>' in page
+
+
 def test_jobs_index_payload_default_timestamp():
     p = html.jobs_index_payload([])
     assert p["total"] == 0 and p["jobs"] == []
