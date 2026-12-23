@@ -1,22 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="920" height="494" viewBox="0 0 920 494">
 <rect width="100%" height="100%" fill="#0E1318" rx="14"/>
 <text x="40" y="48" fill="#F2EFE9" font-family="Georgia,serif" font-size="25">Cobertura salarial horaria verificable en nuestra muestra (jobs-es)</text>
-<text x="40" y="76" fill="#93A0AE" font-family="sans-serif" font-size="14">Verificadas: 287/1248 · Pendientes de revalidación: 24 · SHA d663dab</text>
+<text x="40" y="76" fill="#93A0AE" font-family="sans-serif" font-size="14">Verificadas: 308/1273 · Pendientes de revalidación: 24 · SHA 2d1da29</text>
 <line x1="40" y1="96" x2="880" y2="96" stroke="#26313D" stroke-width="1"/>
 <text x="40" y="148" fill="#F2EFE9" font-family="sans-serif" font-size="15" font-weight="600">jobandtalent</text>
 <rect x="220" y="130" width="490" height="24" rx="6" fill="#141B22" stroke="#2A3642"/>
-<rect x="220" y="130" width="211" height="24" rx="6" fill="#D4AF6A"/>
-<text x="726" y="147" fill="#F2EFE9" font-family="sans-serif" font-size="14">43.1% (208/483)</text>
+<rect x="220" y="130" width="222" height="24" rx="6" fill="#D4AF6A"/>
+<text x="726" y="147" fill="#F2EFE9" font-family="sans-serif" font-size="14">45.3% (228/503)</text>
 <text x="40" y="202" fill="#F2EFE9" font-family="sans-serif" font-size="15" font-weight="600">jobeka</text>
 <rect x="220" y="184" width="490" height="24" rx="6" fill="#141B22" stroke="#2A3642"/>
-<rect x="220" y="184" width="71" height="24" rx="6" fill="#D4AF6A"/>
-<text x="726" y="201" fill="#F2EFE9" font-family="sans-serif" font-size="14">14.5% (79/543)</text>
+<rect x="220" y="184" width="72" height="24" rx="6" fill="#D4AF6A"/>
+<text x="726" y="201" fill="#F2EFE9" font-family="sans-serif" font-size="14">14.7% (80/545)</text>
 <text x="40" y="256" fill="#F2EFE9" font-family="sans-serif" font-size="15" font-weight="600">amazon</text>
 <rect x="220" y="238" width="490" height="24" rx="6" fill="#141B22" stroke="#2A3642"/>
-<text x="726" y="255" fill="#F2EFE9" font-family="sans-serif" font-size="14">0.0% (0/112)</text>
+<text x="726" y="255" fill="#F2EFE9" font-family="sans-serif" font-size="14">0.0% (0/113)</text>
 <text x="40" y="310" fill="#F2EFE9" font-family="sans-serif" font-size="15" font-weight="600">mercadona</text>
 <rect x="220" y="292" width="490" height="24" rx="6" fill="#141B22" stroke="#2A3642"/>
-<text x="726" y="309" fill="#F2EFE9" font-family="sans-serif" font-size="14">0.0% (0/82)</text>
+<text x="726" y="309" fill="#F2EFE9" font-family="sans-serif" font-size="14">0.0% (0/84)</text>
 <text x="40" y="364" fill="#F2EFE9" font-family="sans-serif" font-size="15" font-weight="600">lidl</text>
 <rect x="220" y="346" width="490" height="24" rx="6" fill="#141B22" stroke="#2A3642"/>
 <text x="726" y="363" fill="#F2EFE9" font-family="sans-serif" font-size="14">0.0% (0/17)</text>
