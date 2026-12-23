@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="920" height="494" viewBox="0 0 920 494">
 <rect width="100%" height="100%" fill="#0E1318" rx="14"/>
 <text x="40" y="48" fill="#F2EFE9" font-family="Georgia,serif" font-size="25">Cobertura salarial horaria verificable en nuestra muestra (jobs-es)</text>
-<text x="40" y="76" fill="#93A0AE" font-family="sans-serif" font-size="14">Verificadas: 308/1273 · Pendientes de revalidación: 24 · SHA 2d1da29</text>
+<text x="40" y="76" fill="#93A0AE" font-family="sans-serif" font-size="14">Verificadas: 310/1275 · Pendientes de revalidación: 24 · SHA 1650df6</text>
 <line x1="40" y1="96" x2="880" y2="96" stroke="#26313D" stroke-width="1"/>
 <text x="40" y="148" fill="#F2EFE9" font-family="sans-serif" font-size="15" font-weight="600">jobandtalent</text>
 <rect x="220" y="130" width="490" height="24" rx="6" fill="#141B22" stroke="#2A3642"/>
-<rect x="220" y="130" width="222" height="24" rx="6" fill="#D4AF6A"/>
-<text x="726" y="147" fill="#F2EFE9" font-family="sans-serif" font-size="14">45.3% (228/503)</text>
+<rect x="220" y="130" width="223" height="24" rx="6" fill="#D4AF6A"/>
+<text x="726" y="147" fill="#F2EFE9" font-family="sans-serif" font-size="14">45.5% (230/505)</text>
 <text x="40" y="202" fill="#F2EFE9" font-family="sans-serif" font-size="15" font-weight="600">jobeka</text>
 <rect x="220" y="184" width="490" height="24" rx="6" fill="#141B22" stroke="#2A3642"/>
 <rect x="220" y="184" width="72" height="24" rx="6" fill="#D4AF6A"/>
