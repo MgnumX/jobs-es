@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-24T02:41:08.233387+00:00",
-  "git_sha": "cc4c379",
+  "generated_at": "2026-12-24T10:21:23.805126+00:00",
+  "git_sha": "6f771ce",
   "active_window_days": 14,
   "sources": {
     "registered": [
@@ -37,55 +37,55 @@
     "in_active_db": {
       "amazon": 108,
       "dia": 11,
-      "jobandtalent": 480,
-      "jobeka": 573,
-      "lidl": 17,
-      "mercadona": 82
+      "jobandtalent": 482,
+      "jobeka": 581,
+      "lidl": 18,
+      "mercadona": 83
     }
   },
   "reconciliation": {
-    "n_active": 1271,
+    "n_active": 1283,
     "by_salary_kind": {
       "calculated_verified": 1,
-      "estimated": 271,
-      "published_hourly": 317,
-      "unknown": 682
+      "estimated": 274,
+      "published_hourly": 319,
+      "unknown": 689
     },
     "by_salary_state": {
       "internal_estimate_only": 100,
-      "no_salary_extracted": 682,
+      "no_salary_extracted": 689,
       "pending_revalidation": 16,
-      "published_non_hourly": 155,
-      "verified_hourly": 318
+      "published_non_hourly": 158,
+      "verified_hourly": 320
     },
     "pending_revalidation_count": 16,
-    "no_salary_text_count": 782,
+    "no_salary_text_count": 789,
     "by_gross_status": {
       "confirmed_gross": 39,
-      "unknown": 782,
-      "unspecified": 450
+      "unknown": 789,
+      "unspecified": 455
     },
     "by_hiring_channel": {
-      "direct": 218,
-      "ett": 480,
-      "intermediary": 573
+      "direct": 220,
+      "ett": 482,
+      "intermediary": 581
     },
     "by_sector": {
       "comercio": 82,
       "industria": 2,
-      "logistica": 1170,
+      "logistica": 1182,
       "otros": 17
     },
     "by_rent_scope": {
-      "generic_fallback": 574,
+      "generic_fallback": 583,
       "metro": 160,
-      "municipality": 338,
+      "municipality": 341,
       "province": 199
     }
   },
   "verified_hourly_summary": {
-    "n_verified_non_net": 318,
-    "coverage_pct": 25.0,
+    "n_verified_non_net": 320,
+    "coverage_pct": 24.9,
     "confirmed_gross": {
       "n": 22,
       "median": 10.0,
@@ -93,7 +93,7 @@
       "max": 17.05
     },
     "unspecified_gross": {
-      "n": 296,
+      "n": 298,
       "median": 10.0,
       "min": 9.2,
       "max": 18.0
@@ -136,9 +136,9 @@
       }
     },
     "jobandtalent": {
-      "n_active": 480,
-      "n_verified_hourly": 230,
-      "coverage_pct": 47.9,
+      "n_active": 482,
+      "n_verified_hourly": 232,
+      "coverage_pct": 48.1,
       "confirmed_gross": {
         "n": 12,
         "median": 10.0,
@@ -146,16 +146,16 @@
         "max": 10.0
       },
       "unspecified_gross": {
-        "n": 218,
+        "n": 220,
         "median": 9.94,
         "min": 9.36,
         "max": 14.29
       }
     },
     "jobeka": {
-      "n_active": 573,
+      "n_active": 581,
       "n_verified_hourly": 88,
-      "coverage_pct": 15.4,
+      "coverage_pct": 15.1,
       "confirmed_gross": {
         "n": 10,
         "median": 12.23,
@@ -170,7 +170,7 @@
       }
     },
     "lidl": {
-      "n_active": 17,
+      "n_active": 18,
       "n_verified_hourly": 0,
       "coverage_pct": 0.0,
       "confirmed_gross": {
@@ -187,7 +187,7 @@
       }
     },
     "mercadona": {
-      "n_active": 82,
+      "n_active": 83,
       "n_verified_hourly": 0,
       "coverage_pct": 0.0,
       "confirmed_gross": {
@@ -206,7 +206,7 @@
   },
   "by_hiring_channel": {
     "direct": {
-      "n_active": 218,
+      "n_active": 220,
       "n_verified_hourly": 0,
       "coverage_pct": 0.0,
       "confirmed_gross": {
@@ -223,9 +223,9 @@
       }
     },
     "ett": {
-      "n_active": 480,
-      "n_verified_hourly": 230,
-      "coverage_pct": 47.9,
+      "n_active": 482,
+      "n_verified_hourly": 232,
+      "coverage_pct": 48.1,
       "confirmed_gross": {
         "n": 12,
         "median": 10.0,
@@ -233,16 +233,16 @@
         "max": 10.0
       },
       "unspecified_gross": {
-        "n": 218,
+        "n": 220,
         "median": 9.94,
         "min": 9.36,
         "max": 14.29
       }
     },
     "intermediary": {
-      "n_active": 573,
+      "n_active": 581,
       "n_verified_hourly": 88,
-      "coverage_pct": 15.4,
+      "coverage_pct": 15.1,
       "confirmed_gross": {
         "n": 10,
         "median": 12.23,
