@@ -1,5 +1,5 @@
 {
-  "started_at": "2026-12-25T10:25:45.151710+00:00",
+  "started_at": "2026-12-25T17:42:37.648357+00:00",
   "sources": {
     "amazon": {
       "ok": true,
@@ -14,7 +14,7 @@
       "warnings": [],
       "raw": "245 de 245 totales",
       "has_results": true,
-      "elapsed_ms": 1853
+      "elapsed_ms": 1851
     },
     "correos": {
       "ok": true,
@@ -28,7 +28,7 @@
       "http_errors": 0,
       "warnings": [],
       "has_results": true,
-      "elapsed_ms": 1291
+      "elapsed_ms": 1368
     },
     "dia": {
       "ok": true,
@@ -43,7 +43,7 @@
       "warnings": [],
       "raw": "8 logística de 79 del feed (1 páginas)",
       "has_results": true,
-      "elapsed_ms": 171
+      "elapsed_ms": 149
     },
     "jobandtalent": {
       "ok": true,
@@ -58,21 +58,21 @@
       "warnings": [],
       "raw": "81 ofertas via API (26 páginas, 8 provincias vacías)",
       "has_results": true,
-      "elapsed_ms": 11640
+      "elapsed_ms": 11728
     },
     "jobeka": {
       "ok": true,
-      "listed": 120,
-      "new": 64,
+      "listed": 119,
+      "new": 63,
       "updated": 0,
       "discarded": 0,
-      "detail_fetched": 64,
+      "detail_fetched": 63,
       "cache_hits": 0,
       "parse_errors": 0,
       "http_errors": 0,
       "warnings": [],
       "has_results": true,
-      "elapsed_ms": 48488
+      "elapsed_ms": 47795
     },
     "lidl": {
       "ok": true,
@@ -86,7 +86,7 @@
       "http_errors": 0,
       "warnings": [],
       "has_results": true,
-      "elapsed_ms": 2767
+      "elapsed_ms": 3437
     },
     "mercadona": {
       "ok": true,
@@ -100,7 +100,7 @@
       "http_errors": 0,
       "warnings": [],
       "has_results": true,
-      "elapsed_ms": 203757
+      "elapsed_ms": 205577
     },
     "randstad": {
       "ok": true,
@@ -117,10 +117,10 @@
       ],
       "raw": "0 ofertas Zaragoza, 0 nuevas, 0 detalles",
       "has_results": false,
-      "elapsed_ms": 10083
+      "elapsed_ms": 12573
     }
   },
-  "finished_at": "2026-12-25T10:30:25.339528+00:00",
+  "finished_at": "2026-12-25T17:47:22.235830+00:00",
   "total_jobs": 1930,
   "active_jobs": 1262,
   "active_window_days": 14,
