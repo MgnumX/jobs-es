@@ -1,5 +1,5 @@
 {
-  "started_at": "2026-12-26T02:57:45.501211+00:00",
+  "started_at": "2026-12-26T09:52:43.539588+00:00",
   "sources": {
     "amazon": {
       "ok": true,
@@ -14,7 +14,7 @@
       "warnings": [],
       "raw": "245 de 245 totales",
       "has_results": true,
-      "elapsed_ms": 1725
+      "elapsed_ms": 1503
     },
     "correos": {
       "ok": true,
@@ -28,7 +28,7 @@
       "http_errors": 0,
       "warnings": [],
       "has_results": true,
-      "elapsed_ms": 1877
+      "elapsed_ms": 1262
     },
     "dia": {
       "ok": true,
@@ -43,7 +43,7 @@
       "warnings": [],
       "raw": "8 logística de 79 del feed (1 páginas)",
       "has_results": true,
-      "elapsed_ms": 49
+      "elapsed_ms": 105
     },
     "jobandtalent": {
       "ok": true,
@@ -58,21 +58,21 @@
       "warnings": [],
       "raw": "80 ofertas via API (26 páginas, 8 provincias vacías)",
       "has_results": true,
-      "elapsed_ms": 11542
+      "elapsed_ms": 11727
     },
     "jobeka": {
       "ok": true,
-      "listed": 119,
-      "new": 64,
+      "listed": 120,
+      "new": 63,
       "updated": 0,
       "discarded": 0,
-      "detail_fetched": 64,
+      "detail_fetched": 63,
       "cache_hits": 0,
       "parse_errors": 0,
       "http_errors": 0,
       "warnings": [],
       "has_results": true,
-      "elapsed_ms": 48527
+      "elapsed_ms": 47796
     },
     "lidl": {
       "ok": true,
@@ -86,7 +86,7 @@
       "http_errors": 0,
       "warnings": [],
       "has_results": true,
-      "elapsed_ms": 2928
+      "elapsed_ms": 3073
     },
     "mercadona": {
       "ok": true,
@@ -100,7 +100,7 @@
       "http_errors": 0,
       "warnings": [],
       "has_results": true,
-      "elapsed_ms": 206742
+      "elapsed_ms": 204371
     },
     "randstad": {
       "ok": true,
@@ -117,12 +117,12 @@
       ],
       "raw": "0 ofertas Zaragoza, 0 nuevas, 0 detalles",
       "has_results": false,
-      "elapsed_ms": 10034
+      "elapsed_ms": 10554
     }
   },
-  "finished_at": "2026-12-26T03:02:29.045506+00:00",
-  "total_jobs": 1975,
-  "active_jobs": 1295,
+  "finished_at": "2026-12-26T09:57:24.029431+00:00",
+  "total_jobs": 1977,
+  "active_jobs": 1297,
   "active_window_days": 14,
   "sources_registered": [
     "amazon",
@@ -158,7 +158,7 @@
   "sources_in_active_db": {
     "amazon": 102,
     "dia": 12,
-    "jobandtalent": 448,
+    "jobandtalent": 450,
     "jobeka": 635,
     "lidl": 18,
     "mercadona": 80
