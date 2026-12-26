@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-25T22:59:33.861558+00:00",
-  "git_sha": "6b52cae",
+  "generated_at": "2026-12-26T03:02:29.257686+00:00",
+  "git_sha": "c5589c7",
   "active_window_days": 14,
   "sources": {
     "registered": [
@@ -27,6 +27,7 @@
     ],
     "with_last_run_results": [
       "amazon",
+      "correos",
       "dia",
       "jobandtalent",
       "jobeka",
@@ -36,55 +37,55 @@
     "in_active_db": {
       "amazon": 102,
       "dia": 12,
-      "jobandtalent": 459,
+      "jobandtalent": 448,
       "jobeka": 635,
       "lidl": 18,
       "mercadona": 80
     }
   },
   "reconciliation": {
-    "n_active": 1306,
+    "n_active": 1295,
     "by_salary_kind": {
       "calculated_verified": 1,
-      "estimated": 267,
+      "estimated": 263,
       "published_hourly": 330,
-      "unknown": 708
+      "unknown": 701
     },
     "by_salary_state": {
       "internal_estimate_only": 100,
-      "no_salary_extracted": 708,
+      "no_salary_extracted": 701,
       "pending_revalidation": 6,
-      "published_non_hourly": 161,
+      "published_non_hourly": 157,
       "verified_hourly": 331
     },
     "pending_revalidation_count": 6,
-    "no_salary_text_count": 808,
+    "no_salary_text_count": 801,
     "by_gross_status": {
       "confirmed_gross": 43,
-      "unknown": 808,
-      "unspecified": 455
+      "unknown": 801,
+      "unspecified": 451
     },
     "by_hiring_channel": {
       "direct": 212,
-      "ett": 459,
+      "ett": 448,
       "intermediary": 635
     },
     "by_sector": {
-      "comercio": 77,
+      "comercio": 76,
       "industria": 2,
-      "logistica": 1210,
+      "logistica": 1200,
       "otros": 17
     },
     "by_rent_scope": {
       "generic_fallback": 635,
-      "metro": 154,
-      "municipality": 331,
-      "province": 186
+      "metro": 152,
+      "municipality": 324,
+      "province": 184
     }
   },
   "verified_hourly_summary": {
     "n_verified_non_net": 331,
-    "coverage_pct": 25.3,
+    "coverage_pct": 25.6,
     "confirmed_gross": {
       "n": 22,
       "median": 10.0,
@@ -135,9 +136,9 @@
       }
     },
     "jobandtalent": {
-      "n_active": 459,
+      "n_active": 448,
       "n_verified_hourly": 240,
-      "coverage_pct": 52.3,
+      "coverage_pct": 53.6,
       "confirmed_gross": {
         "n": 12,
         "median": 10.0,
@@ -222,9 +223,9 @@
       }
     },
     "ett": {
-      "n_active": 459,
+      "n_active": 448,
       "n_verified_hourly": 240,
-      "coverage_pct": 52.3,
+      "coverage_pct": 53.6,
       "confirmed_gross": {
         "n": 12,
         "median": 10.0,
