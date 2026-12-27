@@ -1,5 +1,5 @@
 {
-  "started_at": "2026-12-27T00:43:29.881477+00:00",
+  "started_at": "2026-12-27T07:10:13.353460+00:00",
   "sources": {
     "amazon": {
       "ok": true,
@@ -14,7 +14,7 @@
       "warnings": [],
       "raw": "245 de 245 totales",
       "has_results": true,
-      "elapsed_ms": 1823
+      "elapsed_ms": 1498
     },
     "correos": {
       "ok": true,
@@ -28,7 +28,7 @@
       "http_errors": 0,
       "warnings": [],
       "has_results": true,
-      "elapsed_ms": 1568
+      "elapsed_ms": 1251
     },
     "dia": {
       "ok": true,
@@ -43,7 +43,7 @@
       "warnings": [],
       "raw": "8 logística de 79 del feed (1 páginas)",
       "has_results": true,
-      "elapsed_ms": 300
+      "elapsed_ms": 60
     },
     "jobandtalent": {
       "ok": true,
@@ -58,11 +58,11 @@
       "warnings": [],
       "raw": "84 ofertas via API (26 páginas, 6 provincias vacías)",
       "has_results": true,
-      "elapsed_ms": 12154
+      "elapsed_ms": 11728
     },
     "jobeka": {
       "ok": true,
-      "listed": 119,
+      "listed": 118,
       "new": 55,
       "updated": 0,
       "discarded": 0,
@@ -72,7 +72,7 @@
       "http_errors": 0,
       "warnings": [],
       "has_results": true,
-      "elapsed_ms": 42394
+      "elapsed_ms": 42212
     },
     "lidl": {
       "ok": true,
@@ -86,7 +86,7 @@
       "http_errors": 0,
       "warnings": [],
       "has_results": true,
-      "elapsed_ms": 3866
+      "elapsed_ms": 3067
     },
     "mercadona": {
       "ok": true,
@@ -100,7 +100,7 @@
       "http_errors": 0,
       "warnings": [],
       "has_results": true,
-      "elapsed_ms": 210180
+      "elapsed_ms": 210800
     },
     "randstad": {
       "ok": true,
@@ -117,10 +117,10 @@
       ],
       "raw": "0 ofertas Zaragoza, 0 nuevas, 0 detalles",
       "has_results": false,
-      "elapsed_ms": 10834
+      "elapsed_ms": 11246
     }
   },
-  "finished_at": "2026-12-27T00:48:13.124400+00:00",
+  "finished_at": "2026-12-27T07:14:55.327001+00:00",
   "total_jobs": 2037,
   "active_jobs": 1345,
   "active_window_days": 14,
