@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-29T18:02:56.682157+00:00",
-  "git_sha": "0238e55",
+  "generated_at": "2026-12-29T23:38:12.998717+00:00",
+  "git_sha": "420c0e2",
   "active_window_days": 14,
   "sources": {
     "registered": [
@@ -38,45 +38,45 @@
       "amazon": 94,
       "dia": 10,
       "jobandtalent": 400,
-      "jobeka": 719,
+      "jobeka": 720,
       "lidl": 15,
       "mercadona": 82
     }
   },
   "reconciliation": {
-    "n_active": 1320,
+    "n_active": 1321,
     "by_salary_kind": {
       "calculated_verified": 1,
       "estimated": 245,
       "published_hourly": 322,
-      "unknown": 752
+      "unknown": 753
     },
     "by_salary_state": {
       "internal_estimate_only": 94,
-      "no_salary_extracted": 752,
+      "no_salary_extracted": 753,
       "published_non_hourly": 151,
       "verified_hourly": 323
     },
     "pending_revalidation_count": 0,
-    "no_salary_text_count": 846,
+    "no_salary_text_count": 847,
     "by_gross_status": {
       "confirmed_gross": 31,
-      "unknown": 846,
+      "unknown": 847,
       "unspecified": 443
     },
     "by_hiring_channel": {
       "direct": 201,
       "ett": 400,
-      "intermediary": 719
+      "intermediary": 720
     },
     "by_sector": {
       "comercio": 82,
       "industria": 2,
-      "logistica": 1223,
+      "logistica": 1224,
       "otros": 13
     },
     "by_rent_scope": {
-      "generic_fallback": 709,
+      "generic_fallback": 710,
       "metro": 106,
       "municipality": 312,
       "province": 193
@@ -152,7 +152,7 @@
       }
     },
     "jobeka": {
-      "n_active": 719,
+      "n_active": 720,
       "n_verified_hourly": 100,
       "coverage_pct": 13.9,
       "confirmed_gross": {
@@ -239,7 +239,7 @@
       }
     },
     "intermediary": {
-      "n_active": 719,
+      "n_active": 720,
       "n_verified_hourly": 100,
       "coverage_pct": 13.9,
       "confirmed_gross": {
