@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-30T06:21:00.546432+00:00",
-  "git_sha": "d6648da",
+  "generated_at": "2026-12-30T14:31:44.893773+00:00",
+  "git_sha": "59690a9",
   "active_window_days": 14,
   "sources": {
     "registered": [
@@ -35,55 +35,55 @@
       "mercadona"
     ],
     "in_active_db": {
-      "amazon": 91,
+      "amazon": 93,
       "dia": 10,
-      "jobandtalent": 363,
-      "jobeka": 640,
+      "jobandtalent": 385,
+      "jobeka": 675,
       "lidl": 13,
-      "mercadona": 80
+      "mercadona": 81
     }
   },
   "reconciliation": {
-    "n_active": 1197,
+    "n_active": 1257,
     "by_salary_kind": {
-      "estimated": 233,
-      "published_hourly": 294,
-      "unknown": 670
+      "estimated": 241,
+      "published_hourly": 318,
+      "unknown": 698
     },
     "by_salary_state": {
-      "internal_estimate_only": 91,
-      "no_salary_extracted": 670,
-      "published_non_hourly": 142,
-      "verified_hourly": 294
+      "internal_estimate_only": 93,
+      "no_salary_extracted": 698,
+      "published_non_hourly": 148,
+      "verified_hourly": 318
     },
     "pending_revalidation_count": 0,
-    "no_salary_text_count": 761,
+    "no_salary_text_count": 791,
     "by_gross_status": {
-      "confirmed_gross": 25,
-      "unknown": 761,
-      "unspecified": 411
+      "confirmed_gross": 28,
+      "unknown": 791,
+      "unspecified": 438
     },
     "by_hiring_channel": {
-      "direct": 194,
-      "ett": 363,
-      "intermediary": 640
+      "direct": 197,
+      "ett": 385,
+      "intermediary": 675
     },
     "by_sector": {
-      "comercio": 76,
+      "comercio": 78,
       "industria": 2,
-      "logistica": 1106,
+      "logistica": 1164,
       "otros": 13
     },
     "by_rent_scope": {
-      "generic_fallback": 629,
-      "metro": 101,
-      "municipality": 290,
-      "province": 177
+      "generic_fallback": 663,
+      "metro": 106,
+      "municipality": 305,
+      "province": 183
     }
   },
   "verified_hourly_summary": {
-    "n_verified_non_net": 294,
-    "coverage_pct": 24.6,
+    "n_verified_non_net": 318,
+    "coverage_pct": 25.3,
     "confirmed_gross": {
       "n": 8,
       "median": 12.46,
@@ -91,8 +91,8 @@
       "max": 17.05
     },
     "unspecified_gross": {
-      "n": 286,
-      "median": 10.82,
+      "n": 310,
+      "median": 10.85,
       "min": 8.93,
       "max": 21.0
     },
@@ -100,7 +100,7 @@
   },
   "by_source": {
     "amazon": {
-      "n_active": 91,
+      "n_active": 93,
       "n_verified_hourly": 0,
       "coverage_pct": 0.0,
       "confirmed_gross": {
@@ -134,9 +134,9 @@
       }
     },
     "jobandtalent": {
-      "n_active": 363,
-      "n_verified_hourly": 211,
-      "coverage_pct": 58.1,
+      "n_active": 385,
+      "n_verified_hourly": 233,
+      "coverage_pct": 60.5,
       "confirmed_gross": {
         "n": 0,
         "median": null,
@@ -144,16 +144,16 @@
         "max": null
       },
       "unspecified_gross": {
-        "n": 211,
-        "median": 10.28,
+        "n": 233,
+        "median": 10.36,
         "min": 8.93,
         "max": 15.0
       }
     },
     "jobeka": {
-      "n_active": 640,
-      "n_verified_hourly": 83,
-      "coverage_pct": 13.0,
+      "n_active": 675,
+      "n_verified_hourly": 85,
+      "coverage_pct": 12.6,
       "confirmed_gross": {
         "n": 8,
         "median": 12.46,
@@ -161,7 +161,7 @@
         "max": 17.05
       },
       "unspecified_gross": {
-        "n": 75,
+        "n": 77,
         "median": 12.4,
         "min": 9.0,
         "max": 21.0
@@ -185,7 +185,7 @@
       }
     },
     "mercadona": {
-      "n_active": 80,
+      "n_active": 81,
       "n_verified_hourly": 0,
       "coverage_pct": 0.0,
       "confirmed_gross": {
@@ -204,7 +204,7 @@
   },
   "by_hiring_channel": {
     "direct": {
-      "n_active": 194,
+      "n_active": 197,
       "n_verified_hourly": 0,
       "coverage_pct": 0.0,
       "confirmed_gross": {
@@ -221,9 +221,9 @@
       }
     },
     "ett": {
-      "n_active": 363,
-      "n_verified_hourly": 211,
-      "coverage_pct": 58.1,
+      "n_active": 385,
+      "n_verified_hourly": 233,
+      "coverage_pct": 60.5,
       "confirmed_gross": {
         "n": 0,
         "median": null,
@@ -231,16 +231,16 @@
         "max": null
       },
       "unspecified_gross": {
-        "n": 211,
-        "median": 10.28,
+        "n": 233,
+        "median": 10.36,
         "min": 8.93,
         "max": 15.0
       }
     },
     "intermediary": {
-      "n_active": 640,
-      "n_verified_hourly": 83,
-      "coverage_pct": 13.0,
+      "n_active": 675,
+      "n_verified_hourly": 85,
+      "coverage_pct": 12.6,
       "confirmed_gross": {
         "n": 8,
         "median": 12.46,
@@ -248,7 +248,7 @@
         "max": 17.05
       },
       "unspecified_gross": {
-        "n": 75,
+        "n": 77,
         "median": 12.4,
         "min": 9.0,
         "max": 21.0
@@ -260,7 +260,7 @@
       "city": "Zaragoza",
       "rent_scope": "municipality",
       "orientative_rent_eur": 320,
-      "n_verified": 10,
+      "n_verified": 11,
       "confirmed_gross": {
         "n": 0,
         "median": null,
@@ -268,7 +268,7 @@
         "max": null
       },
       "unspecified_gross": {
-        "n": 10,
+        "n": 11,
         "median": 11.93,
         "min": 9.54,
         "max": 12.55
@@ -298,7 +298,7 @@
       "city": "Valencia",
       "rent_scope": "municipality",
       "orientative_rent_eur": 420,
-      "n_verified": 5,
+      "n_verified": 6,
       "confirmed_gross": {
         "n": 0,
         "median": null,
@@ -306,7 +306,7 @@
         "max": null
       },
       "unspecified_gross": {
-        "n": 5,
+        "n": 6,
         "median": 11.13,
         "min": 9.64,
         "max": 11.13
@@ -336,7 +336,7 @@
       "city": "Montcada i Reixac",
       "rent_scope": "metro",
       "orientative_rent_eur": 460,
-      "n_verified": 6,
+      "n_verified": 7,
       "confirmed_gross": {
         "n": 0,
         "median": null,
@@ -344,7 +344,7 @@
         "max": null
       },
       "unspecified_gross": {
-        "n": 6,
+        "n": 7,
         "median": 9.94,
         "min": 9.5,
         "max": 13.46
@@ -374,7 +374,7 @@
       "city": "San Fernando de Henares",
       "rent_scope": "metro",
       "orientative_rent_eur": 480,
-      "n_verified": 10,
+      "n_verified": 11,
       "confirmed_gross": {
         "n": 0,
         "median": null,
@@ -382,7 +382,7 @@
         "max": null
       },
       "unspecified_gross": {
-        "n": 10,
+        "n": 11,
         "median": 9.94,
         "min": 9.5,
         "max": 13.17
@@ -393,7 +393,7 @@
       "city": "El Prat de Llobregat",
       "rent_scope": "metro",
       "orientative_rent_eur": 480,
-      "n_verified": 5,
+      "n_verified": 6,
       "confirmed_gross": {
         "n": 0,
         "median": null,
@@ -401,37 +401,18 @@
         "max": null
       },
       "unspecified_gross": {
-        "n": 5,
-        "median": 9.85,
+        "n": 6,
+        "median": 9.89,
         "min": 9.5,
         "max": 9.94
       },
-      "median_ratio_all_verified_non_net": 3.59
-    },
-    {
-      "city": "Barcelona",
-      "rent_scope": "municipality",
-      "orientative_rent_eur": 500,
-      "n_verified": 10,
-      "confirmed_gross": {
-        "n": 0,
-        "median": null,
-        "min": null,
-        "max": null
-      },
-      "unspecified_gross": {
-        "n": 10,
-        "median": 9.85,
-        "min": 9.5,
-        "max": 11.22
-      },
-      "median_ratio_all_verified_non_net": 3.45
+      "median_ratio_all_verified_non_net": 3.6
     },
     {
       "city": "Madrid",
       "rent_scope": "municipality",
       "orientative_rent_eur": 550,
-      "n_verified": 31,
+      "n_verified": 33,
       "confirmed_gross": {
         "n": 0,
         "median": null,
@@ -439,12 +420,31 @@
         "max": null
       },
       "unspecified_gross": {
-        "n": 31,
-        "median": 10.0,
+        "n": 33,
+        "median": 11.12,
         "min": 9.5,
         "max": 14.13
       },
-      "median_ratio_all_verified_non_net": 3.18
+      "median_ratio_all_verified_non_net": 3.54
+    },
+    {
+      "city": "Barcelona",
+      "rent_scope": "municipality",
+      "orientative_rent_eur": 500,
+      "n_verified": 11,
+      "confirmed_gross": {
+        "n": 0,
+        "median": null,
+        "min": null,
+        "max": null
+      },
+      "unspecified_gross": {
+        "n": 11,
+        "median": 9.85,
+        "min": 9.5,
+        "max": 11.22
+      },
+      "median_ratio_all_verified_non_net": 3.45
     }
   ],
   "rent_metadata": {
