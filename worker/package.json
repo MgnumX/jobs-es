@@ -1,0 +1,14 @@
+{
+  "name": "jobs-es-refresh",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test",
+    "check": "bun x wrangler types 2>/dev/null || true",
+    "deploy": "bunx wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@types/bun": "^1.5.0"
+  }
+}

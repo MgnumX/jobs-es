@@ -240,6 +240,7 @@ _BODY = """
       <p class="sub">Salario bruto por hora y ratio orientativo frente al alquiler de habitación en España.{snapshot_note}</p>
       <div id="status">{status_line}</div>
       <div id="freshBadge" class="note" hidden></div>
+      <button id="refreshBtn" class="meta-link" type="button" hidden>↻ Actualizar ahora</button>
       <span class="masthead-links">
         <a class="meta-link" href="https://github.com/MgnumX/jobs-es" target="_blank" rel="noopener noreferrer">Código en GitHub</a>
         <a class="meta-link" href="https://mgnumx.github.io/work/jobs-es/" target="_blank" rel="noopener noreferrer">Caso de estudio</a>
@@ -456,6 +457,27 @@ render();
   function load(){fetch('jobs.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(paint).catch(()=>{});}
   load();
   setInterval(load,5*60*1000);
+  /* Fase 2: botón "Actualizar ahora" -> Cloudflare Worker throttleado (1/hora).
+     El meta refresh-worker vacío (sin deployar) deja el botón oculto: degradación elegante. */
+  const wk=((document.querySelector('meta[name="refresh-worker"]')||{}).content||'').trim();
+  const btn=document.getElementById('refreshBtn');
+  if(wk&&btn){
+    const base=wk.replace(/\/+$/,'');
+    const setBtn=(t,dis)=>{btn.textContent=t;btn.disabled=!!dis;};
+    btn.hidden=false;
+    fetch(base+'/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(s=>{
+      if(s&&s.cooldown_remaining_ms>0)setBtn('⏳ Espera '+Math.ceil(s.cooldown_remaining_ms/60000)+' min',true);
+    }).catch(()=>{});
+    btn.addEventListener('click',()=>{
+      setBtn('⏳ Enviando…',true);
+      fetch(base+'/refresh',{method:'POST',cache:'no-store'}).then(r=>{
+        if(r.status===429){r.json().catch(()=>({})).then(d=>setBtn('⏳ Espera '+Math.ceil((d.retry_after_ms||0)/60000)+' min',true));}
+        else if(r.ok){setBtn('⏳ Scrape en cola…',true);}
+        else{setBtn('✗ Error '+r.status,false);}
+      }).catch(()=>setBtn('✗ Sin conexión',false));
+      setTimeout(()=>setBtn('↻ Actualizar ahora',false),60000);
+    });
+  }
 })();
 """
 
@@ -687,6 +709,7 @@ def build(rows: list[dict], history_rows: list[dict] | None = None) -> Path:
         "<!DOCTYPE html>\n<html lang=\"es\"><head>"
         "<meta charset=\"utf-8\"><title>Jobs España — Salario bruto €/h vs. alquiler local</title>"
         "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+        "<meta name=\"refresh-worker\" content=\"\">"
         "<meta name=\"description\" content=\"Ofertas reales en España ordenadas por €/h bruto y ratio frente al coste de una habitación local. Actualización horaria, sin registro.\">"
         "<meta property=\"og:type\" content=\"website\">"
         "<meta property=\"og:url\" content=\"https://mgnumx.github.io/jobs-es/\">"

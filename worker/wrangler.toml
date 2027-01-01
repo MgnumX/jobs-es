@@ -1,0 +1,11 @@
+# jobs-es-refresh — Cloudflare Worker (free tier).
+# Deploy: ver README.md (requiere cuenta Cloudflare + PAT de GitHub; los pasos
+# están ahí porque son decisiones de cuenta del operador, no de código).
+name = "jobs-es-refresh"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[[kv_namespaces]]
+binding = "REFRESH_KV"
+# bunx wrangler kv namespace create REFRESH  ->  pega el id devuelto aquí
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
