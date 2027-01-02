@@ -1,5 +1,5 @@
 {
-  "started_at": "2027-01-02T03:27:11.517165+00:00",
+  "started_at": "2027-01-02T11:26:48.653394+00:00",
   "sources": {
     "amazon": {
       "ok": true,
@@ -14,7 +14,7 @@
       "warnings": [],
       "raw": "246 de 246 totales",
       "has_results": true,
-      "elapsed_ms": 1307
+      "elapsed_ms": 1413
     },
     "correos": {
       "ok": true,
@@ -31,7 +31,7 @@
         "below_expected_minimum"
       ],
       "has_results": false,
-      "elapsed_ms": 1362
+      "elapsed_ms": 1893
     },
     "dia": {
       "ok": true,
@@ -46,12 +46,12 @@
       "warnings": [],
       "raw": "5 logística de 63 del feed (1 páginas)",
       "has_results": true,
-      "elapsed_ms": 112
+      "elapsed_ms": 246
     },
     "jobandtalent": {
       "ok": true,
-      "listed": 90,
-      "new": 87,
+      "listed": 89,
+      "new": 86,
       "updated": 0,
       "discarded": 0,
       "detail_fetched": 0,
@@ -59,23 +59,23 @@
       "parse_errors": 0,
       "http_errors": 0,
       "warnings": [],
-      "raw": "90 ofertas via API (28 páginas, 8 provincias vacías)",
+      "raw": "89 ofertas via API (27 páginas, 7 provincias vacías)",
       "has_results": true,
-      "elapsed_ms": 12634
+      "elapsed_ms": 12562
     },
     "jobeka": {
       "ok": true,
       "listed": 120,
-      "new": 101,
+      "new": 106,
       "updated": 0,
       "discarded": 0,
-      "detail_fetched": 101,
+      "detail_fetched": 106,
       "cache_hits": 0,
       "parse_errors": 0,
       "http_errors": 0,
       "warnings": [],
       "has_results": true,
-      "elapsed_ms": 74536
+      "elapsed_ms": 78010
     },
     "lidl": {
       "ok": true,
@@ -89,21 +89,21 @@
       "http_errors": 0,
       "warnings": [],
       "has_results": true,
-      "elapsed_ms": 3315
+      "elapsed_ms": 4455
     },
     "mercadona": {
       "ok": true,
       "listed": 136,
-      "new": 78,
+      "new": 77,
       "updated": 0,
       "discarded": 0,
-      "detail_fetched": 78,
+      "detail_fetched": 77,
       "cache_hits": 0,
       "parse_errors": 0,
       "http_errors": 0,
       "warnings": [],
       "has_results": true,
-      "elapsed_ms": 206457
+      "elapsed_ms": 216066
     },
     "randstad": {
       "ok": true,
@@ -120,12 +120,12 @@
       ],
       "raw": "0 ofertas Zaragoza, 0 nuevas, 0 detalles",
       "has_results": false,
-      "elapsed_ms": 10223
+      "elapsed_ms": 11318
     }
   },
-  "finished_at": "2027-01-02T03:32:21.573409+00:00",
-  "total_jobs": 2396,
-  "active_jobs": 1173,
+  "finished_at": "2027-01-02T11:32:14.756256+00:00",
+  "total_jobs": 2409,
+  "active_jobs": 1186,
   "active_window_days": 14,
   "sources_registered": [
     "amazon",
@@ -160,8 +160,8 @@
   "sources_in_active_db": {
     "amazon": 86,
     "dia": 9,
-    "jobandtalent": 336,
-    "jobeka": 654,
+    "jobandtalent": 340,
+    "jobeka": 663,
     "lidl": 8,
     "mercadona": 80
   }
